@@ -2,7 +2,9 @@
 
 ## Phase 2
 
-Knowledge Processing
+Phase 2
+
+Knowledge Processing Pipeline
 
 Tasks
 
