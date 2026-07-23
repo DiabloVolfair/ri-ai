@@ -25,6 +25,7 @@ class ChunkMetadata:
     word_count: int
     start_paragraph: int
     end_paragraph: int
+    book_id: str = "reverend_insanity"
 
 
 @dataclass

@@ -1,155 +1,85 @@
-# RI-AI Roadmap
+# RI-AI Project Roadmap
 
-## Phase 0
-
-Project Initialization
-
-Status
-
-Completed
+This document outlines the high-level roadmap and current development status for the RI-AI RAG system.
 
 ---
 
-## Phase 1
-
-Knowledge Extraction
-
-Goal
-
-Extract structured knowledge from ReverendInsanity.epub
-
-Deliverables
-
-Read EPUB
-
-Extract Chapters
-
-Generate chapters.json
-
-Status
-
-In Progress
+## Phase 0: Project Initialization
+* **Goal**: Define initial repository structure, standards, and configuration.
+* **Status**: `COMPLETED`
+* **Walkthroughs**: None
 
 ---
 
-## Phase 2
-
-Knowledge Processing
-
-Goal
-
-Prepare extracted knowledge for AI.
-
-Deliverables
-
-Cleaning
-
-Normalization
-
-Metadata
-
-Chunking
-
-Semantic Sections
+## Phase 1: Knowledge Extraction
+* **Goal**: Extract structured chapter text and publication metadata from source EPUB files.
+* **Status**: `COMPLETED`
+* **Deliverables**:
+  * [x] Read source EPUB files using `EbookLib`
+  * [x] Extract chapters, stripping HTML tags while keeping structural consistency
+  * [x] Generate UUID `id` values for chapters and track `raw_text` and `clean_content`
+  * [x] Generate raw chapters JSON file (`data/chapters.json`)
+* **Walkthroughs**:
+  * [Phase 1 Sprint 1 EPUB Extraction Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_sprint1_improvements.md)
 
 ---
 
-## Phase 3
-
-Knowledge Indexing
-
-Goal
-
-Enable semantic search.
-
-Deliverables
-
-Embeddings
-
-Vector Database
-
-Similarity Search
-
----
-
-## Phase 4
-
-Reasoning Engine
-
-Goal
-
-Generate natural answers.
-
-Deliverables
-
-Prompt Engineering
-
-LLM Integration
-
-Context Assembly
-
-Answer Generation
+## Phase 2: Knowledge Processing
+* **Goal**: Prepare extracted chapter structures for downstream RAG and embedding alignment.
+* **Status**: `COMPLETED`
+* **Deliverables**:
+  * **Sprint 2.1: Preprocessing & Cleaning**
+    * [x] Standardize line endings (`\n`) and normalize paragraphs
+    * [x] Filter out invisible spaces, zero-width characters, and HTML artifact tags
+    * [x] Save normalized chapters to `data/cleaned_chapters.json`
+  * **Sprint 2.2A: Semantic Chunking**
+    * [x] Score paragraph boundaries based on scene breaks, monologue shifts, dialogues, locations, or temporal changes
+    * [x] Segment chapters into logical chunks within targets of ~500 words
+    * [x] Store navigation links (`previous_chunk` and `next_chunk`) and SHA-256 content hashes
+    * [x] Save chunk lists to `data/knowledge_chunks.json`
+* **Walkthroughs**:
+  * [Phase 2 Sprint 2.1 Knowledge Cleaning Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint1.md)
+  * [Phase 2 Sprint 2.2A Rule-Based Semantic Chunking Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2.md)
 
 ---
 
-## Phase 5
-
-Frontend
-
-Goal
-
-Create a clean AI chat interface.
-
-Deliverables
-
-React UI
-
-Chat
-
-History
-
-Settings
-
----
-
-## Phase 6
-
-Production
-
-Goal
-
-Deploy the application.
-
-Deliverables
-
-Docker
-
-AWS
-
-GitHub Actions
-
-Monitoring
-
-HTTPS
-
-Logging
-
-CI/CD
+## Phase 3: Knowledge Indexing & Retrieval
+* **Goal**: Embed document text into vector space and build local high-speed retrieval engines.
+* **Status**: `COMPLETED`
+* **Deliverables**:
+  * **Sprint 2.2B: Embedding Generation**
+    * [x] Instantiate local abstract model providers using `SentenceTransformers`
+    * [x] Generate 1024-dimensional normalized vectors in batches using `BAAI/bge-large-en-v1.5`
+    * [x] Validate output L2 normalization and verify no NaN/Inf vector values
+    * [x] Save embeddings output to `data/knowledge_embeddings.json`
+  * **Sprint 2.3: FAISS Retrieval Engine**
+    * [x] Add multi-book `book_id` schema support across chunks and embeddings
+    * [x] Compile binary FAISS IndexFlatIP exact inner product search index (`data/faiss_index.bin`)
+    * [x] Implement memory-mapped retriever joining FAISS sequential IDs with chunk metadata
+    * [x] Add interactive query test CLI client and automated programmatic integrity validation checks
+* **Walkthroughs**:
+  * [Phase 2 Sprint 2.2B Embedding Generation Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2B.md)
+  * [Phase 2 Sprint 2.3 Vector Index & Retrieval Engine Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_3.md)
 
 ---
 
-## Long-Term Vision
+## Phase 4: Reasoning Engine (Next Phase)
+* **Goal**: Build context assembly templates and prompt pipelines to generate natural answers via LLMs.
+* **Status**: `PLANNED / NEXT`
+* **Deliverables**:
+  * [ ] Context compiler (ordering matches by relevance and sequence)
+  * [ ] Prompt construction templates preventing hallucinations
+  * [ ] Offline/Local LLM integration (or API-based models)
+  * [ ] End-to-end RAG response validation and scoring
 
-Support multiple books.
+---
 
-Support PDFs.
+## Phase 5: User Interface
+* **Goal**: Construct a premium, beautiful frontend chat client.
+* **Status**: `PLANNED`
 
-Support EPUB.
+---
 
-Support Markdown.
-
-Support documentation.
-
-Support research papers.
-
-Become a general-purpose Knowledge AI.
+## Phase 6: Production & Deployment
+* **Goal**: Containerize the app and deploy with monitoring.
+* **Status**: `PLANNED`

@@ -21,4 +21,13 @@ node_modules/
 
 # Build
 dist/
-build/  
+build/
+
+# Data / Pipeline Artifacts (Untracked due to size)
+data/chapters.json
+data/cleaned_chapters.json
+data/knowledge_chunks.json
+data/knowledge_embeddings.json
+data/faiss_index.bin
+data/faiss_index_metadata.json
+*.epub

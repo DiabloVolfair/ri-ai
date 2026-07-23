@@ -291,6 +291,7 @@ class RuleBasedSemanticChunker:
                 word_count=len(chunk_content.split()),
                 start_paragraph=start_idx,
                 end_paragraph=end_idx,
+                book_id="reverend_insanity",
             )
 
             results.append(
