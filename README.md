@@ -42,10 +42,15 @@ Below is the conceptual architecture pipeline showing how source content flows f
   +--------------------------+
   |    Query & Retrieval     |  [Top-K Document Matches (Score, Preview, Join)]
   +-------------+------------+
+                |  (scripts/ask_book.py)
+                v
+  +--------------------------+
+  |  LLM Answer Generation   |  [Phase 2 Sprint 2.4: Context-Grounded Answer (Groq)]
+  +-------------+------------+
                 |
                 v
   +--------------------------+
-  | [Future: LLM Answer Gen] |  [Phase 3: Generation (Downstream)]
+  |      [Future: UI]        |  [Phase 3: Web Front-End Interface]
   +--------------------------+
 ```
 
@@ -56,8 +61,10 @@ Below is the conceptual architecture pipeline showing how source content flows f
 * **Language**: Python 3
 * **EPUB & HTML Processing**: `EbookLib` (parsing), `BeautifulSoup4` (text extraction and tags removal)
 * **Embedding Model**: Local `SentenceTransformers` using the **`BAAI/bge-large-en-v1.5`** model (producing 1024-dimensional normalized embeddings)
+* **LLM Answer Generation**: `Groq Cloud API` (utilizing `llama-3.3-70b-versatile` for context-grounded completions)
 * **Numeric Computing**: `PyTorch` (GPU/CPU execution), `NumPy`
 * **Vector Index**: `FAISS` (`faiss-cpu`) using `IndexFlatIP` (exact Inner Product cosine search)
+* **Environment & Config**: `python-dotenv` (local env loading)
 * **CLI Layout & Styling**: `rich` terminal graphics library
 
 ---
@@ -71,7 +78,8 @@ ri-ai/
 │   ├── preprocessing/  # Text cleaning filters and whitespace normalizers
 │   ├── chunking/       # Rule-based semantic paragraph chunk splitters
 │   ├── embeddings/     # SentenceTransformer embeddings provider and validators
-│   └── retrieval/      # FAISS index building and Retriever lookup engine
+│   ├── retrieval/      # FAISS index building and Retriever lookup engine
+│   └── generation/     # RAG prompt compiling and LLM provider logic
 ├── scripts/            # Executable CLI pipelines and tests
 │   ├── extract_book.py # EPUB to raw chapters JSON
 │   ├── clean_book.py   # Cleans zero-width characters and spaces
@@ -79,7 +87,9 @@ ri-ai/
 │   ├── embed_book.py   # Generates BGE embeddings in batches
 │   ├── build_index.py   # Builds local binary FAISS IndexFlatIP
 │   ├── query_test.py    # CLI search client displaying Rich tabular results
-│   └── test_retrieval_integrity.py  # Automation integrity test suite
+│   ├── ask_book.py     # CLI client querying the book and generating grounded answers
+│   ├── test_retrieval_integrity.py  # Validation test suite for retriever engine
+│   └── test_rag_integrity.py        # Validation test suite for generation engine
 ├── data/               # Local databases, binary indices, and source books
 ├── docs/               # Walkthrough logs, development roadmap, and standards
 └── README.md           # Project documentation and setup guide
@@ -96,8 +106,15 @@ ri-ai/
 ### 1. Prerequisites
 Install all pipeline dependencies:
 ```bash
-pip install EbookLib beautifulsoup4 numpy torch sentence-transformers faiss-cpu rich
+pip install EbookLib beautifulsoup4 numpy torch sentence-transformers faiss-cpu rich groq python-dotenv
 ```
+
+### 2. Configure Environment Key
+Create a `.env` file in the project root containing your Groq API credentials. A placeholder template is provided in [.env.example](file:///d:/RI-AI/ri-ai/.env.example):
+```env
+GROQ_API_KEY=your_groq_api_key_here
+```
+*Note: The `.env` file containing your actual credentials is automatically ignored by Git and should never be checked in.*
 
 ### 2. Executing the Pipeline Stages
 To process the book from raw EPUB file to vector retrieval, run the following commands sequentially from the project root directory:
@@ -138,6 +155,65 @@ To process the book from raw EPUB file to vector retrieval, run the following co
   ```
   *Queries the vector space and prints a formatted CLI table containing similarity scores, matching chapters, and previews.*
 
+* **Step 7: Ask Question (RAG Answer Generation)**
+  ```bash
+  python scripts/ask_book.py --question "What is the Spring Autumn Cicada?"
+  ```
+  *Asks a question, retrieves the top-K chunks, and invokes the Groq Cloud API to generate a strictly context-grounded answer with inline citations.*
+
+---
+
+## Sample RAG Execution Output
+
+Below is an end-to-end example of querying the system using `scripts/ask_book.py`:
+
+```
+=== Grounded RAG Query ===
+Question: 'What is the Spring Autumn Cicada?'
+Retrieving Top-K Contexts: 5
+
+Initializing embedding provider & retriever...
+Initializing Groq client (using model: llama-3.3-70b-versatile)...
+Querying FAISS and generating answer via Groq...
+Loading FAISS index from: D:\RI-AI\ri-ai\data\faiss_index.bin
+Loading mapping metadata from: D:\RI-AI\ri-ai\data\faiss_index_metadata.json
+Loading chunks for join from: D:\RI-AI\ri-ai\data\knowledge_chunks.json
+Index loading and chunk map construction completed.
+Answer generated in 2.004 seconds.
+
++------------------------------ Grounded Answer ------------------------------+
+|                                                                             |
+|  The Spring Autumn Cicada is a rank six time path Immortal Gu               |
+|  [RI-1477-001], created by Red Lotus Demon Venerable, one of the ten        |
+|  venerables in human history [RI-1477-001]. It has the ability to let a Gu  |
+|  Immortal sacrifice everything they had as fuel to move in the River of     |
+|  Time, carrying their will upstream towards the past [RI-1477-001]. The     |
+|  Spring Autumn Cicada is also known for its incredible ability to be        |
+|  reborn, allowing its user to reverse time [RI-0001-005]. However, it has   |
+|  a major flaw, which is that it attracts bad luck, weakening the owner's    |
+|  luck at all times [RI-1477-001].                                           |
+|                                                                             |
++-----------------------------------------------------------------------------+
+
+=== Context Sources Passed to LLM ===
++-----------------------------------------------------------------------------+
+| Source ID    | Chapter                    | Book ID            |  Sim Score |
+|--------------+----------------------------+--------------------+------------|
+| RI-1477-001  | Chapter 1477: Copper       | reverend_insanity  |     0.7229 |
+|              | Dragonfish                 |                    |            |
+| RI-0019-002  | Chapter 19: Rank six vital | reverend_insanity  |     0.6823 |
+|              | Gu, The Spring Autumn      |                    |            |
+|              | Cicada!                    |                    |            |
+| RI-0099-001  | Chapter 99: Human, not God | reverend_insanity  |     0.6729 |
+| RI-0001-005  | Chapter 1: The heart of a  | reverend_insanity  |     0.6722 |
+|              | demon never has regret     |                    |            |
+|              | even in death              |                    |            |
+| RI-0383-003  | Chapter 383: Profound      | reverend_insanity  |     0.6620 |
+|              | Concept of the Universe,   |                    |            |
+|              | Red Lotus Demon Venerable  |                    |            |
++-----------------------------------------------------------------------------+
+```
+
 ---
 
 ## Current Project Status
@@ -145,14 +221,16 @@ To process the book from raw EPUB file to vector retrieval, run the following co
 ### Completed Phases & Sprints
 * **Phase 1: Raw Parsing and Extraction**
   * [x] [EPUB Extraction Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_sprint1_improvements.md) (Sprint 1)
-* **Phase 2: Knowledge Processing Pipeline**
+* **Phase 2: Knowledge Processing & Retrieval Engine**
   * [x] [Knowledge Cleaning Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint1.md) (Sprint 2.1)
   * [x] [Rule-Based Chunking Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2.md) (Sprint 2.2A)
   * [x] [Embedding Generation Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2B.md) (Sprint 2.2B)
   * [x] [FAISS Vector Retrieval Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_3.md) (Sprint 2.3)
+  * [x] [RAG Answer Generation Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_4.md) (Sprint 2.4)
 
 ### Next Steps
-* **Phase 3: Answer Generation Engine**
-  * [ ] LLM integration (local/API)
-  * [ ] Prompt construction templates with retrieved context assembly
-  * [ ] End-to-end RAG answer evaluation
+* **Phase 3: User Interface**
+  * [ ] Construct a beautiful React/Next.js frontend chat client
+  * [ ] Support conversation memory/history
+  * [ ] Support multi-book query configurations
+

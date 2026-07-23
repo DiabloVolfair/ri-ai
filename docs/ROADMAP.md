@@ -60,23 +60,32 @@ This document outlines the high-level roadmap and current development status for
 * **Walkthroughs**:
   * [Phase 2 Sprint 2.2B Embedding Generation Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2B.md)
   * [Phase 2 Sprint 2.3 Vector Index & Retrieval Engine Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_3.md)
+  * [Phase 2 Sprint 2.4 RAG Answer Generation Engine Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_4.md)
 
 ---
 
-## Phase 4: Reasoning Engine (Next Phase)
+## Phase 4: Reasoning Engine
 * **Goal**: Build context assembly templates and prompt pipelines to generate natural answers via LLMs.
+* **Status**: `COMPLETED`
+* **Deliverables**:
+  * **Sprint 2.4: RAG Answer Generation**
+    * [x] Create abstract `LLMProvider` interface matching the provider architecture pattern
+    * [x] Implement concrete `GroqProvider` wrapping the official Groq SDK for API key authentication
+    * [x] Add strict grounded prompt constraints via `PromptBuilder` (requiring inline citations or exact fallback statement)
+    * [x] Orchestrate retrieval, prompting, and text completion via `RAGEngine`
+    * [x] Implement CLI client query tool (`scripts/ask_book.py`) and automated programmatic integrity validation checks
+* **Walkthroughs**:
+  * [Phase 2 Sprint 2.4 RAG Answer Generation Engine Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_4.md)
+
+---
+
+## Phase 5: User Interface (Next Phase)
+* **Goal**: Construct a premium, beautiful frontend chat client.
 * **Status**: `PLANNED / NEXT`
 * **Deliverables**:
-  * [ ] Context compiler (ordering matches by relevance and sequence)
-  * [ ] Prompt construction templates preventing hallucinations
-  * [ ] Offline/Local LLM integration (or API-based models)
-  * [ ] End-to-end RAG response validation and scoring
-
----
-
-## Phase 5: User Interface
-* **Goal**: Construct a premium, beautiful frontend chat client.
-* **Status**: `PLANNED`
+  * [ ] Construct a React/Next.js frontend interface
+  * [ ] Add conversation history/memory tracking
+  * [ ] Support dynamic multi-book query configurations
 
 ---
 
