@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-[#F7F4EF] text-[#1D1C1A] dark:bg-[#0F0E0C] dark:text-[#EADECC] font-sans antialiased overflow-x-hidden selection:bg-[#EAE1D4] dark:selection:bg-[#3C3830] selection:text-[#1D1C1A] dark:selection:text-[#EADECC];
+  }
+}
+
+/* Custom Scrollbar matching warm neutral tones */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-[#F7F4EF] dark:bg-[#0F0E0C];
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-[#E5DFD3] dark:bg-[#2C2923] rounded-full;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  @apply bg-[#D7CFC0] dark:bg-[#3D3A32];
+}
+
