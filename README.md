@@ -161,6 +161,12 @@ To process the book from raw EPUB file to vector retrieval, run the following co
   ```
   *Asks a question, retrieves the top-K chunks, and invokes the Groq Cloud API to generate a strictly context-grounded answer with inline citations.*
 
+* **Step 8: Start Web API Server**
+  ```bash
+  uvicorn backend.api.main:app --port 8000
+  ```
+  *Starts the REST API server locally. The embedding models and FAISS index are eagerly loaded exactly once. You can interactively test queries at `http://127.0.0.1:8000/docs` (Swagger UI) or send REST calls.*
+
 ---
 
 ## Sample RAG Execution Output
@@ -216,6 +222,48 @@ Answer generated in 2.004 seconds.
 
 ---
 
+## Sample Web API Request & Response
+
+### 1. Start the Server
+Start the local FastAPI web server:
+```bash
+uvicorn backend.api.main:app --port 8000
+```
+
+### 2. Send POST Request
+Query the `/ask` endpoint:
+```bash
+curl.exe -X POST "http://127.0.0.1:8000/ask" \
+     -H "Content-Type: application/json" \
+     -d '{"question": "What is the Spring Autumn Cicada?", "top_k": 3}'
+```
+
+### 3. JSON Response Payload
+```json
+{
+  "answer": "The Spring Autumn Cicada is a rank six time path Immortal Gu [RI-1477-001]. It was created by Red Lotus Demon Venerable, one of the ten venerables in human history, and is his vital Gu [RI-1477-001]. The Spring Autumn Cicada has the ability to let a Gu Immortal sacrifice everything they have as fuel to move in the River of Time, carrying their will upstream towards the past [RI-1477-001]. It is described as looking like a cicada, with a brown and yellow head and stomach, and huge, translucent wings resembling two overlapping tree leaves [RI-1477-001].",
+  "sources": [
+    {
+      "chunk_id": "RI-1477-001",
+      "chapter": "Chapter 1477: Copper Dragonfish",
+      "score": 0.7228713035583496
+    },
+    {
+      "chunk_id": "RI-0019-002",
+      "chapter": "Chapter 19: Rank six vital Gu, The Spring Autumn Cicada!",
+      "score": 0.6823170781135559
+    },
+    {
+      "chunk_id": "RI-0099-001",
+      "chapter": "Chapter 99: Human, not God",
+      "score": 0.672866702079773
+    }
+  ]
+}
+```
+
+---
+
 ## Current Project Status
 
 ### Completed Phases & Sprints
@@ -227,6 +275,7 @@ Answer generated in 2.004 seconds.
   * [x] [Embedding Generation Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2B.md) (Sprint 2.2B)
   * [x] [FAISS Vector Retrieval Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_3.md) (Sprint 2.3)
   * [x] [RAG Answer Generation Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_4.md) (Sprint 2.4)
+  * [x] [Web API Layer Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_5.md) (Sprint 2.5)
 
 ### Next Steps
 * **Phase 3: User Interface**
