@@ -1,0 +1,13 @@
+.git
+.env
+.venv
+venv
+__pycache__
+*.pyc
+data/
+frontend/
+Dockerfile.backend
+docker-compose.yml
+README.md
+docs/
+*.epub

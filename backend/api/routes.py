@@ -54,7 +54,8 @@ def ask_question(req: AskRequest, request: Request) -> AskResponse:
                 SourceItem(
                     chunk_id=chunk_id,
                     chapter=chapter,
-                    score=score
+                    score=score,
+                    content=chunk.get("content", "")
                 )
             )
 

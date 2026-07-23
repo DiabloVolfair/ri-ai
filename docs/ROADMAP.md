@@ -59,6 +59,16 @@ This document outlines the high-level roadmap and current development status for
     * [x] Expose GET `/health` and POST `/ask` endpoints with Pydantic request/response model schema validations
     * [x] Enable permissive CORS configurations for seamless local integration
     * [x] Build programmatic TestClient validation suites executing health checks, validation constraints, and mocked RAG queries
+  * **Sprint 2.6: Frontend Chat Interface**
+    * [x] Scaffold React (Vite) client configured with Tailwind CSS v3 in `frontend/` directory
+    * [x] Implement type-safe REST API utility queries in `frontend/src/api.js`
+    * [x] Create modular, styled components: WelcomeScreen, ChatWindow, MessageBubble, SourceCard, LoadingIndicator
+    * [x] Verify production assets compilation with zero build errors
+  * **Sprint 2.7: Containerization**
+    * [x] Create Dockerfile.backend and frontend/Dockerfile
+    * [x] Optimize caching layer builds and build context ignores (.dockerignore)
+    * [x] Configure root docker-compose.yml for local multi-container orchestration
+    * [x] Validate build compilation and runtime networking configuration locally
 * **Walkthroughs**:
   * [Phase 2 Sprint 2.1 Knowledge Cleaning Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint1.md)
   * [Phase 2 Sprint 2.2A Rule-Based Semantic Chunking Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2.md)
@@ -66,19 +76,25 @@ This document outlines the high-level roadmap and current development status for
   * [Phase 2 Sprint 2.3 Vector Index & Retrieval Engine Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_3.md)
   * [Phase 2 Sprint 2.4 RAG Answer Generation Engine Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_4.md)
   * [Phase 2 Sprint 2.5 Web API Layer Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_5.md)
+  * [Phase 2 Sprint 2.6 Frontend Chat Interface Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_6.md)
+  * [Phase 2 Sprint 2.7 Containerization Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_7.md)
 
 ---
 
-## Phase 3: User Interface (Next Phase)
+## Phase 3: User Interface
 * **Goal**: Construct a premium, beautiful frontend chat client.
-* **Status**: `PLANNED / NEXT`
+* **Status**: `COMPLETED (BASE)`
 * **Deliverables**:
-  * [ ] Construct a React/Next.js frontend interface
+  * [x] Construct a React/Vite frontend interface under the LoreForge Studio product branding
   * [ ] Add conversation history/memory tracking
   * [ ] Support dynamic multi-book query configurations
 
 ---
 
-## Phase 4: Production & Deployment
+## Phase 4: Production & Deployment (Next Phase)
 * **Goal**: Containerize the app and deploy with monitoring.
-* **Status**: `PLANNED`
+* **Status**: `IN PROGRESS`
+* **Deliverables**:
+  * [x] Containerize application (Docker & Docker Compose setup)
+  * [ ] Deploy containerized application to cloud hosting (Staging/Production)
+  * [ ] Configure production-ready CI/CD pipelines

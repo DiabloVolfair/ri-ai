@@ -167,6 +167,52 @@ To process the book from raw EPUB file to vector retrieval, run the following co
   ```
   *Starts the REST API server locally. The embedding models and FAISS index are eagerly loaded exactly once. You can interactively test queries at `http://127.0.0.1:8000/docs` (Swagger UI) or send REST calls.*
 
+* **Step 9: Setup and Start Frontend Web Client**
+  1. Navigate to the frontend directory:
+     ```bash
+     cd frontend
+     ```
+  2. Install client dependencies:
+     ```bash
+     npm install
+     ```
+  3. Start the local Vite React development server:
+     ```bash
+     npm run dev
+     ```
+  *This spins up the client UI. Open `http://localhost:5173` in your web browser to access **LoreForge Studio** (Tagline: *"Transform stories into searchable knowledge."* / Technical Subtitle: *"LoreForge — A semantic knowledge engine for books."*).*
+
+  > [!NOTE]
+  > **UI Screenshot / Visual Layout Overview**
+  > - **Branding Header**: Contains the LoreForge Studio logo, active book details badge ("Book: Reverend Insanity"), and a persistent Light/Dark theme toggle.
+  > - **Home Screen / Welcome Area**: Displays the main brand title, tagline, a direct-access prompt input field centered under the title, and a grid of clickable example query card shortcuts below it.
+  > - **Q&A Conversation Thread**: Shows user prompts on the right, and bot answers styled as transparent book-like serif text blocks with expandable grounded citation cards.
+  > - **Theme Support**: Features a persistent light theme (Claude.ai inspired cream background `#F7F4EF` with soft warm boarders `#E5DFD3`) and a dark theme (warm neutral dark backdrop `#0F0E0C` with text selection highlights).
+
+* **Step 10: Run Multi-Container Environment via Docker Compose**
+  You can build and spin up the complete containerized stack using:
+  ```bash
+  docker-compose up -d --build
+  ```
+  *This builds the images and spins up both the FastAPI backend container (bound to host port `8000`) and the static React client served via Nginx (bound to host port `80`) in a single network.*
+
+  **Viewing Container Logs:**
+  To view running logs for all services or specific ones:
+  ```bash
+  docker-compose logs -f
+  # Or specifically for the backend service:
+  docker-compose logs -f backend
+  ```
+
+  **Accessing the Application:**
+  - **Frontend Web UI**: Open [http://localhost](http://localhost) in your web browser.
+  - **Backend API Docs (Swagger)**: Visit [http://localhost:8000/docs](http://localhost:8000/docs).
+  - **Backend Service URL**: [http://localhost:8000](http://localhost:8000).
+
+  **PyTorch CPU-Only Optimization:**
+  To optimize building the backend container, the system installs a CPU-only PyTorch build. This is configured via the `--extra-index-url https://download.pytorch.org/whl/cpu` index in [requirements.txt](file:///d:/RI-AI/ri-ai/requirements.txt) and `--default-timeout=120` in [Dockerfile.backend](file:///d:/RI-AI/ri-ai/Dockerfile.backend).
+  - **Why**: Excluding CUDA-enabled PyTorch builds reduces the image size drastically (saving gigabytes of unnecessary CUDA GPU libraries) and ensures much faster, reliable Docker image builds.
+
 ---
 
 ## Sample RAG Execution Output
@@ -276,10 +322,12 @@ curl.exe -X POST "http://127.0.0.1:8000/ask" \
   * [x] [FAISS Vector Retrieval Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_3.md) (Sprint 2.3)
   * [x] [RAG Answer Generation Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_4.md) (Sprint 2.4)
   * [x] [Web API Layer Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_5.md) (Sprint 2.5)
+  * [x] [Frontend Chat Interface Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_6.md) (Sprint 2.6) — *Full stack (FastAPI backend + React frontend) fully operational locally.*
+  * [x] [Containerization Walkthrough](file:///d:/RI-AI/ri-ai/docs/walkthrough_phase2_sprint2_7.md) (Sprint 2.7) — *Sprint 2.7 complete, full stack containerized and verified working end-to-end.*
 
 ### Next Steps
-* **Phase 3: User Interface**
-  * [ ] Construct a beautiful React/Next.js frontend chat client
-  * [ ] Support conversation memory/history
-  * [ ] Support multi-book query configurations
+* **Phase 3: Production & Deployment**
+  * [ ] Deploy containerized application to cloud hosting (Staging/Production)
+  * [ ] Support conversation memory/history tracking in the UI
+  * [ ] Support production multi-book query configurations
 

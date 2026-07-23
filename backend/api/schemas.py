@@ -28,6 +28,7 @@ class SourceItem(BaseModel):
     chunk_id: str = Field(..., description="Unique chunk identifier.")
     chapter: str = Field(..., description="Chapter title or coordinate.")
     score: float = Field(..., description="Similarity confidence score.")
+    content: str = Field(..., description="The raw context text content of the chunk.")
 
 
 class AskResponse(BaseModel):

@@ -84,6 +84,7 @@ def test_ask_rag_mocked() -> None:
         assert sources[0]["chunk_id"] == "RI-MOCK-001"
         assert sources[0]["chapter"] == "Chapter 123: Mock Title"
         assert abs(sources[0]["score"] - 0.95) < 1e-4
+        assert sources[0]["content"] == "Grounded mock text content."
         
     print("[PASS] Grounded Q&A API response verified.")
 
