@@ -22,3 +22,8 @@ DEFAULT_K = 5
 # to trade a small amount of accuracy for O(log N) approximate nearest neighbor (ANN) search.
 # We keep IndexFlatIP as the default for now.
 INDEX_TYPE = "IndexFlatIP"
+
+# Hybrid search: candidates taken from each source (vector, BM25) before fusion
+DEFAULT_BM25_PATH = str(PROJECT_ROOT / "data" / "bm25_index.pkl")
+CANDIDATES_PER_SOURCE = 30
+RRF_K = 60

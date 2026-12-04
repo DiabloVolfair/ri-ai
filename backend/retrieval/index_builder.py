@@ -123,3 +123,21 @@ class IndexBuilder:
             "metadata_path": str(self.metadata_path),
             "elapsed_seconds": elapsed_time,
         }
+
+
+def build_bm25_index(chunks_path: str, output_path: str) -> int:
+    """Builds the BM25 keyword index from knowledge chunks (embed_text, else content).
+
+    Returns:
+        int: Number of chunks indexed.
+    """
+    from backend.retrieval.bm25_index import BM25Index
+
+    with open(chunks_path, "r", encoding="utf-8") as f:
+        chunks = json.load(f).get("chunks", [])
+    index = BM25Index.build(
+        [c["chunk_id"] for c in chunks],
+        [c.get("embed_text") or c["content"] for c in chunks],
+    )
+    index.save(output_path)
+    return len(chunks)

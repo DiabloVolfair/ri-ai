@@ -7,7 +7,16 @@ import numpy as np
 import faiss
 
 from backend.embeddings.provider import EmbeddingProvider
-from backend.retrieval.config import DEFAULT_INDEX_PATH, DEFAULT_METADATA_PATH, DEFAULT_K
+from backend.retrieval.bm25_index import BM25Index
+from backend.retrieval.config import (
+    CANDIDATES_PER_SOURCE,
+    DEFAULT_BM25_PATH,
+    DEFAULT_INDEX_PATH,
+    DEFAULT_K,
+    DEFAULT_METADATA_PATH,
+    RRF_K,
+)
+from backend.retrieval.fusion import rrf_fuse
 
 
 class Retriever:
@@ -19,6 +28,7 @@ class Retriever:
         index_path: str = DEFAULT_INDEX_PATH,
         metadata_path: str = DEFAULT_METADATA_PATH,
         chunks_path: Optional[str] = None,
+        bm25_path: str = DEFAULT_BM25_PATH,
     ):
         """Initializes the Retriever.
 
@@ -40,6 +50,22 @@ class Retriever:
         self.index: Optional[faiss.Index] = None
         self.mappings: Optional[List[Dict[str, str]]] = None
         self.chunks_map: Optional[Dict[str, Dict[str, Any]]] = None
+        self.bm25_path = Path(bm25_path)
+        self.bm25: Optional[BM25Index] = None
+
+    @classmethod
+    def from_parts(
+        cls,
+        provider: EmbeddingProvider,
+        index: faiss.Index,
+        mappings: List[Dict[str, str]],
+        chunks_map: Dict[str, Dict[str, Any]],
+        bm25: Optional[BM25Index] = None,
+    ) -> "Retriever":
+        """Builds a ready retriever from in-memory parts (used by tests and tools)."""
+        r = cls(provider)
+        r.index, r.mappings, r.chunks_map, r.bm25 = index, mappings, chunks_map, bm25
+        return r
 
     def load_index(self) -> None:
         """Loads the FAISS index, mapping metadata, and full chunk documents into memory."""
@@ -92,68 +118,90 @@ class Retriever:
             chunk["chunk_id"]: chunk
             for chunk in chunks_data.get("chunks", [])
         }
+        # 4. Load keyword index when present (older builds have none: vector-only search)
+        if self.bm25_path.exists():
+            print(f"Loading BM25 keyword index from: {self.bm25_path}")
+            self.bm25 = BM25Index.load(str(self.bm25_path))
+        else:
+            print("No BM25 index found; using vector search only.")
         print("Index loading and chunk map construction completed.")
 
-    def retrieve(self, query: str, top_k: int = DEFAULT_K) -> List[Dict[str, Any]]:
-        """Retrieves top-K chunks most similar to the search query.
+    def candidates(self, query: str, max_chapter: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Fused vector + keyword candidates, optionally limited to chapters <= max_chapter.
 
         Args:
-            query: The natural language search query string.
-            top_k: Number of most similar results to return.
+            query: Natural language query.
+            max_chapter: Highest chapter allowed (None = whole book).
 
         Returns:
-            List[Dict[str, Any]]: List of top-K results, each formatted as:
-                {
-                    "chunk_id": str,
-                    "score": float,
-                    "content": str,
-                    "metadata": dict
-                }
+            List[Dict[str, Any]]: Result dicts (chunk_id, score, content, embed_text,
+                metadata incl. chapter_number), best first.
         """
-        if top_k <= 0:
-            raise ValueError("top_k must be a positive integer.")
-
-        # Ensure index and chunks are loaded
         self.load_index()
-
-        # Check if mappings and chunks map are populated correctly
         if not self.mappings or not self.chunks_map:
             raise RuntimeError("Retriever failed to load mappings or chunk data correctly.")
 
-        # Generate embedding vector for the search query
-        query_vectors = self.provider.embed([query])
-        if not query_vectors:
-            raise ValueError("Failed to generate embedding for the search query.")
-        
-        query_vector = query_vectors[0]
+        def allowed(chunk_id: str) -> bool:
+            chunk = self.chunks_map.get(chunk_id)
+            if chunk is None:
+                return False
+            return max_chapter is None or chunk.get("chapter_number", 0) <= max_chapter
 
-        # Convert to numpy array shape (1, dimension) as float32
-        np_query = np.array([query_vector], dtype=np.float32)
+        # Vector candidates (whole index when filtering, so enough survive the filter)
+        query_vector = self.provider.embed([query])[0]
+        k = self.index.ntotal if max_chapter is not None else CANDIDATES_PER_SOURCE
+        _, indices = self.index.search(np.array([query_vector], dtype=np.float32), k)
+        vector_ids = [
+            self.mappings[i]["chunk_id"] for i in indices[0] if 0 <= i < len(self.mappings)
+        ]
+        vector_ids = [cid for cid in vector_ids if allowed(cid)][:CANDIDATES_PER_SOURCE]
 
-        # Query the FAISS index
-        # index.search returns distances (inner products) and indexes
-        distances, indices = self.index.search(np_query, top_k)
+        rankings = [vector_ids]
+        if self.bm25 is not None:
+            scores = self.bm25.scores(query)
+            order = np.argsort(-scores, kind="stable")
+            keyword_ids = []
+            for i in order:
+                if not np.isfinite(scores[i]) or len(keyword_ids) >= CANDIDATES_PER_SOURCE:
+                    break
+                cid = self.bm25.chunk_ids[i]
+                if allowed(cid):
+                    keyword_ids.append(cid)
+            rankings.append(keyword_ids)
 
-        results: List[Dict[str, Any]] = []
-        for dist, idx in zip(distances[0], indices[0]):
-            # If FAISS returns -1, it means no match was found (e.g. index is smaller than top_k)
-            if idx == -1 or idx >= len(self.mappings):
-                continue
+        fused = rrf_fuse(rankings, k=RRF_K)
+        weights = {cid: 0.0 for cid in fused}
+        for ranking in rankings:
+            for rank, cid in enumerate(ranking, start=1):
+                weights[cid] += 1.0 / (RRF_K + rank)
+        return [self._result(cid, weights[cid]) for cid in fused]
 
-            mapping = self.mappings[idx]
-            chunk_id = mapping["chunk_id"]
+    def _result(self, chunk_id: str, score: float) -> Dict[str, Any]:
+        """Result dict for a chunk; metadata gains chapter_number for callers."""
+        chunk = self.chunks_map[chunk_id]
+        metadata = dict(chunk.get("metadata", {}))
+        metadata["chapter_number"] = chunk.get("chapter_number")
+        return {
+            "chunk_id": chunk_id,
+            "score": float(score),
+            "content": chunk.get("content", ""),
+            "embed_text": chunk.get("embed_text") or chunk.get("content", ""),
+            "metadata": metadata,
+        }
 
-            # Retrieve chunk text and full metadata
-            chunk_obj = self.chunks_map.get(chunk_id)
-            if not chunk_obj:
-                print(f"Warning: Chunk ID '{chunk_id}' found in FAISS metadata, but missing in knowledge_chunks.json.")
-                continue
+    def retrieve(
+        self, query: str, top_k: int = DEFAULT_K, max_chapter: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
+        """Top-k chunks for the query (hybrid search), optionally limited by chapter.
 
-            results.append({
-                "chunk_id": chunk_id,
-                "score": float(dist),
-                "content": chunk_obj.get("content", ""),
-                "metadata": chunk_obj.get("metadata", {}),
-            })
+        Args:
+            query: The natural language search query string.
+            top_k: Number of results to return.
+            max_chapter: Highest chapter allowed (None = whole book).
 
-        return results
+        Returns:
+            List[Dict[str, Any]]: Up to top_k result dicts, best first.
+        """
+        if top_k <= 0:
+            raise ValueError("top_k must be a positive integer.")
+        return self.candidates(query, max_chapter=max_chapter)[:top_k]

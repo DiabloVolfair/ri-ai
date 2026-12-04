@@ -8,8 +8,8 @@ from pathlib import Path
 project_root = Path(__file__).resolve().parent.parent
 sys.path.append(str(project_root))
 
-from backend.retrieval.config import DEFAULT_INDEX_PATH, DEFAULT_METADATA_PATH
-from backend.retrieval.index_builder import IndexBuilder
+from backend.retrieval.config import DEFAULT_BM25_PATH, DEFAULT_INDEX_PATH, DEFAULT_METADATA_PATH
+from backend.retrieval.index_builder import IndexBuilder, build_bm25_index
 
 
 def main() -> None:
@@ -36,6 +36,12 @@ def main() -> None:
         help="Path to save the index mapping metadata JSON file.",
     )
 
+    parser.add_argument(
+        "--no-bm25",
+        action="store_true",
+        help="Skip building the BM25 keyword index (vector-only search).",
+    )
+
     args = parser.parse_args()
 
     print("=== FAISS Index Building Pipeline ===")
@@ -58,6 +64,11 @@ def main() -> None:
         print(f"Embedding Model:       {stats['model_name']}")
         print(f"Time Taken:            {stats['elapsed_seconds']:.3f} seconds")
         print("============================\n")
+
+        if not args.no_bm25:
+            chunks_path = project_root / "data" / "knowledge_chunks.json"
+            n = build_bm25_index(str(chunks_path), DEFAULT_BM25_PATH)
+            print(f"BM25 keyword index: {n} chunks -> {DEFAULT_BM25_PATH}")
         
     except Exception as e:
         print(f"Error occurred during index building: {e}", file=sys.stderr)
