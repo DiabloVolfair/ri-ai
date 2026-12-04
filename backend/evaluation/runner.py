@@ -63,10 +63,12 @@ def run_eval(
                 continue
             chunks = result["retrieved_chunks"]
             answer = result["answer"]
-            usages = result.get("usage") or [engine.llm_provider.last_usage]
+            usages = result["usage"] if "usage" in result else [engine.llm_provider.last_usage]
             cost += sum(usage_cost(u) for u in usages)
             row["answer"] = answer
             row["degraded"] = bool(result.get("degraded", False))
+            if result.get("fallback_reason"):
+                row["fallback_reason"] = result["fallback_reason"]
             row["refusal_correct"] = refusal_correct(q, answer)
             if row["degraded"]:
                 row["answer_correct"] = False  # fallback-model answers don't score the pipeline

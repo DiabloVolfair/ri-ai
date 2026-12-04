@@ -87,17 +87,21 @@ class RAGEngine:
             "usage": usage,
             "subqueries": subqueries,
         }
+        if degraded:
+            result["fallback_reason"] = self._fallback_reason
         if self.cache is not None and not result["degraded"]:
             self.cache.put(question, max_chapter, top_k, result)
         return result
 
     def _generate(self, prompt: str) -> Tuple[str, bool, List[Dict[str, Any]]]:
         """Primary model, one retry on rate limit, then the fallback model (degraded)."""
+        self._fallback_reason = None
         for attempt in range(2):
             try:
                 answer = self.llm_provider.generate(prompt)
                 return answer, False, [getattr(self.llm_provider, "last_usage", None)]
-            except RateLimitedError:
+            except RateLimitedError as e:
+                self._fallback_reason = f"{type(e).__name__}: {str(e)[:300]}"
                 if attempt == 0:
                     time.sleep(self.retry_delay_s)
 

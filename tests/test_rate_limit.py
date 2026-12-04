@@ -151,3 +151,25 @@ def test_planner_swallows_any_error():
             raise RuntimeError("bad request")
 
     assert QueryPlanner(Broken()).plan("How did X change?") == []
+
+
+def test_fallback_records_the_primary_error():
+    fallback = ScriptedLLM(["small ok"], model="openai/gpt-oss-20b")
+    r = engine(ScriptedLLM([429, 429]), fallback).answer_question("q")
+    assert r["fallback_reason"] == "RateLimitedError: rate limited"
+
+
+def test_eval_row_keeps_fallback_reason():
+    from backend.evaluation.dataset import EvalQuestion
+    from backend.evaluation.runner import run_eval
+
+    class Eng:
+        llm_provider = None
+
+        def answer_question(self, question, top_k=8):
+            return {"answer": "a", "retrieved_chunks": [CHUNK], "degraded": True,
+                    "fallback_reason": "RateLimitedError: tpm", "usage": []}
+
+    q = EvalQuestion("q1", "x", "event", "r", [1])
+    row = run_eval([q], None, Eng(), None, mode="full")["rows"][0]
+    assert row["fallback_reason"] == "RateLimitedError: tpm"
