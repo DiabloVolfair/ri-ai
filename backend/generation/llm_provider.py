@@ -29,4 +29,7 @@ class LLMProvider(ABC):
 
 
 class RateLimitedError(Exception):
-    """Raised by a provider when the upstream API refuses the call for rate/quota limits."""
+    """Raised when the upstream API is temporarily unusable: rate/quota limits, 5xx, timeouts.
+
+    Callers retry, fall back to another model, or report 'busy'.
+    """

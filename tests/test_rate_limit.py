@@ -112,3 +112,42 @@ def test_api_response_includes_degraded_flag():
     app.state.rag_engine = DegradedEngine()
     r = TestClient(app).post("/ask", json={"question": "q"})
     assert r.status_code == 200 and r.json()["degraded"] is True
+
+
+def test_groq_client_has_sdk_retries_disabled():
+    from backend.generation.groq_provider import GroqProvider
+
+    assert GroqProvider(api_key="test-key").client.max_retries == 0
+
+
+@pytest.mark.parametrize("make_error", ["status_503", "timeout", "connection"])
+def test_transient_groq_errors_map_to_rate_limited_error(make_error):
+    from types import SimpleNamespace as NS
+    import groq
+    import httpx
+    from backend.generation.groq_provider import GroqProvider
+
+    req = httpx.Request("POST", "https://api.groq.com")
+
+    def boom(**kw):
+        if make_error == "status_503":
+            raise groq.InternalServerError("over capacity",
+                                           response=httpx.Response(503, request=req), body=None)
+        if make_error == "timeout":
+            raise groq.APITimeoutError(request=req)
+        raise groq.APIConnectionError(request=req)
+
+    p = GroqProvider(api_key="test-key")
+    p.client = NS(chat=NS(completions=NS(create=boom)))
+    with pytest.raises(RateLimitedError):
+        p.generate("x")
+
+
+def test_planner_swallows_any_error():
+    from backend.generation.planner import QueryPlanner
+
+    class Broken:
+        def generate(self, prompt):
+            raise RuntimeError("bad request")
+
+    assert QueryPlanner(Broken()).plan("How did X change?") == []

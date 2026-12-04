@@ -4,7 +4,7 @@ import json
 import re
 from typing import List, Optional
 
-from backend.generation.llm_provider import LLMProvider, RateLimitedError
+from backend.generation.llm_provider import LLMProvider
 
 MAX_SUBQUERIES = 4
 
@@ -33,7 +33,7 @@ class QueryPlanner:
         self.last_usage = None
         try:
             text = self.llm.generate(_PROMPT.format(question=question))
-        except RateLimitedError:
+        except Exception:  # planning is optional: any failure means "use the simple path"
             return []
         self.last_usage = getattr(self.llm, "last_usage", None)
 

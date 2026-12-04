@@ -40,7 +40,8 @@ class GroqProvider(LLMProvider):
             )
 
         # Initialize official Groq SDK client
-        self.client = Groq(api_key=resolved_key)
+        # SDK retries off: RAGEngine owns retry/fallback, so 429s never stall for minutes
+        self.client = Groq(api_key=resolved_key, max_retries=0)
 
         # Token usage of the most recent generate() call (None before the first call)
         self.last_usage: Optional[dict] = None
@@ -79,6 +80,9 @@ class GroqProvider(LLMProvider):
             
         except groq.RateLimitError as e:
             raise RateLimitedError(f"Groq rate limit reached ({self.model_name}): {e}") from e
+        except (groq.APITimeoutError, groq.APIConnectionError, groq.InternalServerError) as e:
+            # Temporary upstream trouble: same retry -> fallback -> 503 path as a rate limit
+            raise RateLimitedError(f"Groq unavailable ({self.model_name}): {e}") from e
         except Exception as e:
             raise RuntimeError(f"Failed to generate text using Groq Cloud API: {e}")
 
