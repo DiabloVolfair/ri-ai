@@ -84,10 +84,18 @@ def test_engine_limit_reaches_prompt_and_result():
     assert r["limited_to"] == 50 and "chapters 1–50" in llm.prompts[0]
 
 
-def test_limit_past_last_chapter_is_no_limit():
+def test_limit_at_last_indexed_chapter_keeps_spoiler_rule():
+    # The index can end before the novel does: a reader at the last indexed chapter must
+    # still get the spoiler-safe prompt (the model may know later chapters).
     llm = PromptCapturingLLM()
-    r = RAGEngine(FakeRetriever(last=2237), llm).answer_question("q", max_chapter=5000)
-    assert r["limited_to"] is None and "chapters 1–" not in llm.prompts[0]
+    r = RAGEngine(FakeRetriever(last=2237), llm).answer_question("q", max_chapter=2237)
+    assert r["limited_to"] == 2237 and "chapters 1\u20132237" in llm.prompts[0]
+
+
+def test_limit_past_last_indexed_chapter_keeps_spoiler_rule():
+    llm = PromptCapturingLLM()
+    r = RAGEngine(FakeRetriever(last=2237), llm).answer_question("q", max_chapter=2300)
+    assert r["limited_to"] == 2300 and "do not say that more happens later" in llm.prompts[0].lower()
 
 
 def test_cached_whole_book_answer_not_served_to_limited_reader(tmp_path):

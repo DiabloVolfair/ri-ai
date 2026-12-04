@@ -54,7 +54,9 @@ export function parseChapter(text, lastChapter) {
   const trimmed = String(text ?? "").trim();
   if (!/^\d+$/.test(trimmed)) return { ok: false, message };
   const chapter = Number(trimmed);
-  if (chapter < 1 || (lastChapter && chapter > lastChapter)) return { ok: false, message };
+  if (!Number.isSafeInteger(chapter) || chapter < 1 || (lastChapter && chapter > lastChapter)) {
+    return { ok: false, message };
+  }
   return { ok: true, chapter };
 }
 

@@ -1,24 +1,13 @@
 import React, { useState } from "react";
 import { Sparkles, MessageSquare, Compass, Send } from "lucide-react";
 import ReadingPositionStep from "./ReadingPositionStep";
+// Shown to brand-new readers: every example must be a chapter-5 leak probe
+// (tests/test_spoiler_probe_check.py), so keep wording safe at chapter 1.
+import exampleQuestions from "../exampleQuestions.json";
 
 export default function WelcomeScreen({ onSelectExample, position, lastChapter, onChoosePosition }) {
   const [inputText, setInputText] = useState("");
 
-  const exampleQuestions = [
-    {
-      text: "What is the Spring Autumn Cicada?",
-      desc: "Retrieve lore and details about this legendary Time Path Gu.",
-    },
-    {
-      text: "Who created the Spring Autumn Cicada?",
-      desc: "Find the history and creator of this Gu in the record.",
-    },
-    {
-      text: "Who is Fang Yuan?",
-      desc: "Explore core context regarding the story's main protagonist.",
-    },
-  ];
 
   const handleSubmit = (e) => {
     e.preventDefault();

@@ -67,3 +67,8 @@ test("maxChapterFor", () => {
   expect(maxChapterFor({ mode: "finished" })).toBeNull();
   expect(maxChapterFor(null)).toBeNull();
 });
+
+test("huge digit strings are rejected even when the last chapter is unknown", () => {
+  expect(parseChapter("9".repeat(400), null).ok).toBe(false);
+  expect(parseChapter("9007199254740993", null).ok).toBe(false);
+});

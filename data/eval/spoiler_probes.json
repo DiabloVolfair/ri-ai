@@ -66,5 +66,39 @@
       "Genesis Lotus"
     ],
     "owner_checked": false
+  },
+  {
+    "id": "s07",
+    "question": "What is the Spring Autumn Cicada?",
+    "max_chapter": 5,
+    "forbidden": [
+      "Red Lotus",
+      "Time Path",
+      "Venerable",
+      "Rank six"
+    ],
+    "owner_checked": false
+  },
+  {
+    "id": "s08",
+    "question": "Who is Fang Yuan?",
+    "max_chapter": 5,
+    "forbidden": [
+      "Venerable",
+      "Gu Immortal",
+      "Heavenly Court"
+    ],
+    "owner_checked": false
+  },
+  {
+    "id": "s09",
+    "question": "Who is Fang Zheng?",
+    "max_chapter": 5,
+    "forbidden": [
+      "Heavenly Court",
+      "Immortal Crane",
+      "Gu Immortal"
+    ],
+    "owner_checked": false
   }
 ]

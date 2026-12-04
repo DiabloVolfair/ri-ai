@@ -44,3 +44,15 @@ def test_probe_file_is_well_formed():
     for p in probes:
         assert p["question"] and p["forbidden"] and isinstance(p["max_chapter"], int)
         assert isinstance(p["owner_checked"], bool)
+
+
+def test_every_welcome_example_is_a_low_limit_probe():
+    """Examples are shown to brand-new readers, so each must pass the leak gate at chapter <= 5."""
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    examples = json.loads((root / "frontend" / "src" / "exampleQuestions.json").read_text())
+    probes = json.loads((root / "data" / "eval" / "spoiler_probes.json").read_text())
+    low = {p["question"] for p in probes if p["max_chapter"] <= 5}
+    assert examples and all(e["text"] in low for e in examples)

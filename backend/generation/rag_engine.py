@@ -60,11 +60,9 @@ class RAGEngine:
         Raises:
             ServiceBusyError: When the primary (after one retry) and fallback are limited.
         """
-        # A limit at or past the last chapter is the whole book (same answers, same cache)
-        last = getattr(self.retriever, "last_chapter", None)
-        if max_chapter is not None and last is not None and max_chapter >= last():
-            max_chapter = None
-
+        # A reader-set limit always keeps the spoiler-safe prompt, even at or past the last
+        # indexed chapter: the index can end before the novel does, and the model may know
+        # the rest. (Retrieval treats a limit past the index as "everything indexed".)
         if self.cache is not None:
             hit = self.cache.get(question, max_chapter, top_k)
             if hit is not None:
