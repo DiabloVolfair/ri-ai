@@ -140,3 +140,55 @@ def test_grader_failure_is_recorded_not_fatal():
     usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "openai/gpt-oss-120b"}
     result = run_eval([q()], FakeRetriever(), FakeEngine(usage), BrokenGrader("x"), mode="full")
     assert "error" in result["rows"][0]
+
+
+def test_grade_verdict_three_way():
+    from backend.evaluation.grader import grade_verdict
+
+    assert grade_verdict(FakeLLM("PARTIAL: misses the fake Gu"), q(), "x") == "PARTIAL"
+    assert grade_verdict(FakeLLM("**CORRECT**"), q(), "x") == "CORRECT"
+    assert grade_verdict(FakeLLM("Verdict: INCORRECT"), q(), "x") == "INCORRECT"
+    assert grade_verdict(FakeLLM("no idea"), q(), "x") == "INCORRECT"
+
+
+def test_grader_prompt_judges_key_facts_not_wording():
+    from backend.evaluation.grader import _PROMPT
+
+    assert "key facts" in _PROMPT and "PARTIAL" in _PROMPT
+    assert "extra" in _PROMPT.lower()
+
+
+def test_partial_verdicts_are_counted_separately():
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "openai/gpt-oss-120b"}
+    result = run_eval([q("q1"), q("q2")], FakeRetriever(), FakeEngine(usage),
+                      FakeLLM("PARTIAL"), mode="full")
+    s = result["summary"]["character"]
+    assert s["answer_correct"] == 0 and s["partial"] == 2
+    assert result["rows"][0]["verdict"] == "PARTIAL"
+
+
+def test_regrade_run_rescores_saved_answers_only():
+    from backend.evaluation.runner import regrade_run
+
+    saved = {"mode": "full", "cost_usd": 0.5, "rows": [
+        {"id": "q1", "category": "character", "answer": "He is X", "answer_correct": False},
+        {"id": "q2", "category": "character", "answer": "I could not find this in the book",
+         "answer_correct": False},
+        {"id": "q3", "category": "character", "answer": "small", "degraded": True,
+         "answer_correct": False},
+        {"id": "q4", "category": "not_in_book", "answer": "I could not find this in the book",
+         "answer_correct": True},
+        {"id": "q5", "category": "character", "error": "busy"},
+    ]}
+    qs = [q(i) for i in ("q1", "q2", "q3", "q5")] + [q("q4", category="not_in_book", chapters=())]
+    grader = FakeLLM("CORRECT", {"prompt_tokens": 1_000_000, "completion_tokens": 0,
+                                 "model": "openai/gpt-oss-20b"})
+    out = regrade_run(saved, qs, grader)
+    rows = {r["id"]: r for r in out["rows"]}
+    assert rows["q1"]["verdict"] == "CORRECT" and rows["q1"]["answer_correct"] is True
+    assert rows["q2"]["answer_correct"] is False and "verdict" not in rows["q2"]
+    assert rows["q3"]["answer_correct"] is False
+    assert rows["q4"]["answer_correct"] is True
+    assert out["summary"]["ALL"]["answer_correct"] == 2
+    assert out["regrade_cost_usd"] == pytest.approx(0.17, rel=0.01)
+    assert out["cost_usd"] == 0.5

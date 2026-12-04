@@ -7,7 +7,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional
 
 from backend.evaluation.config import EVAL_TOP_K, PRICES_PER_M
 from backend.evaluation.dataset import EvalQuestion
-from backend.evaluation.grader import grade_answer
+from backend.evaluation.grader import grade_verdict
 from backend.evaluation.metrics import coverage, is_refusal, refusal_correct, search_hit
 
 _CHUNK_ID = re.compile(r"^RI-(\d+)-\d+$")
@@ -78,7 +78,8 @@ def run_eval(
                 row["answer_correct"] = False
             else:
                 try:
-                    row["answer_correct"] = grade_answer(grader_llm, q, answer)
+                    row["verdict"] = grade_verdict(grader_llm, q, answer)
+                    row["answer_correct"] = row["verdict"] == "CORRECT"
                 except Exception as e:
                     row["error"] = f"grader {type(e).__name__}: {e}"
                 cost += usage_cost(getattr(grader_llm, "last_usage", None))
@@ -113,7 +114,35 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
             "mean_coverage": mean([r.get("coverage") for r in rs]),
             "refusal_accuracy": mean([r.get("refusal_correct") for r in rs]),
             "answer_correct": sum(1 for r in rs if r.get("answer_correct")),
+            "partial": sum(1 for r in rs if r.get("verdict") == "PARTIAL"),
             "degraded": sum(1 for r in rs if r.get("degraded")),
             "errors": sum(1 for r in rs if r.get("error")),
         }
     return out
+
+
+def regrade_run(
+    run: Dict[str, Any], questions: List[EvalQuestion], grader_llm: Any
+) -> Dict[str, Any]:
+    """Re-grades a saved full run's answers with the current grader (no new answers).
+
+    Only answerable, non-degraded, non-refused answers are sent to the grader; other rows
+    keep their scores. Returns a copy with new verdicts, summary and regrade_cost_usd.
+    """
+    by_id = {q.id: q for q in questions}
+    rows, cost = [], 0.0
+    for old in run["rows"]:
+        row = dict(old)
+        q = by_id.get(row["id"])
+        answer = row.get("answer")
+        gradable = (
+            q is not None and answer is not None and not row.get("error")
+            and not row.get("degraded") and q.category != "not_in_book"
+            and not is_refusal(answer)
+        )
+        if gradable:
+            row["verdict"] = grade_verdict(grader_llm, q, answer)
+            row["answer_correct"] = row["verdict"] == "CORRECT"
+            cost += usage_cost(getattr(grader_llm, "last_usage", None))
+        rows.append(row)
+    return dict(run, rows=rows, summary=summarize(rows), regrade_cost_usd=cost)
