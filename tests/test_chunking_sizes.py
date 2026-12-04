@@ -1,5 +1,6 @@
 """Tests for chunk sizing: long-paragraph split and tiny-chunk merge."""
 
+from backend.chunking.config import MAX_CHUNK_WORDS
 from backend.chunking.models import Chunk, ChunkMetadata
 from backend.chunking.semantic_chunker import (
     RuleBasedSemanticChunker,
@@ -34,7 +35,7 @@ def test_no_chunk_exceeds_max_words_even_with_giant_paragraph():
     text = " ".join(["Fang Yuan walked."] * 400)  # one 1,200-word paragraph
     chunks = RuleBasedSemanticChunker().chunk_chapter(1, "T", text, "f.epub")
     assert len(chunks) > 1
-    assert all(c.metadata.word_count <= 350 for c in chunks)
+    assert all(c.metadata.word_count <= MAX_CHUNK_WORDS for c in chunks)
     assert " ".join(c.content for c in chunks).split() == text.split()
 
 
@@ -51,7 +52,9 @@ def test_split_long_paragraph_hard_splits_one_huge_sentence():
 
 
 def test_tiny_chunk_merges_within_chapter_only():
-    merged = merge_tiny_chunks([mk(1, 1, 300), mk(1, 2, 13), mk(2, 1, 40), mk(2, 2, 300)], 100)
+    merged = merge_tiny_chunks(
+        [mk(1, 1, 300), mk(1, 2, 13), mk(2, 1, 40), mk(2, 2, 300)], 100, max_words=350
+    )
     assert [(c.chapter_number, c.metadata.word_count) for c in merged] == [(1, 313), (2, 340)]
     assert [c.chunk_id for c in merged] == ["RI-0001-001", "RI-0002-001"]
     assert merged[0].content_hash.startswith("sha256:")
