@@ -91,6 +91,22 @@ This document outlines the high-level roadmap and current development status for
 
 ---
 
+## Phase 3.5: Answer Quality Overhaul
+* **Goal**: Make answers measurably better for real readers before adding features.
+* **Status**: `IN PROGRESS`
+* **Design**: `docs/superpowers/specs/2026-12-03-answer-quality-design.md`
+* **Plan**: `docs/superpowers/plans/2026-12-04-answer-quality.md`
+* **Deliverables**:
+  * [x] Evaluation set + scoring script with cost tracking (`scripts/eval_answers.py`)
+  * [x] Re-chunking to fit the 512-token embedding window; character context headers
+  * [x] Hybrid BM25 + vector search, cross-encoder re-ranking, chapter filter (`max_chapter`)
+  * [x] Partial-answer prompt, answer cache, rate-limit fallback (8B model, 503 when busy)
+  * [x] Broad-question planning (sub-queries on the 8B model)
+  * [ ] Owner-reviewed reference answers; baseline vs A vs B scores
+  * [ ] Complete EPUB (current copy ends at chapter 2237)
+
+---
+
 ## Phase 4: Production & Deployment (Next Phase)
 * **Goal**: Containerize the app and deploy with monitoring.
 * **Status**: `IN PROGRESS`

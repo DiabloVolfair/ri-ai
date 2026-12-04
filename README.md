@@ -104,16 +104,50 @@ ri-ai/
 
 
 ### 1. Prerequisites
-Install all pipeline dependencies:
+Use a Python 3.12 virtualenv. For local work with an NVIDIA GPU, install the CUDA build of
+PyTorch **first**, so `requirements.txt` (which pins the CPU build for Docker) leaves it alone:
 ```bash
-pip install EbookLib beautifulsoup4 numpy torch sentence-transformers faiss-cpu rich groq python-dotenv
+uv venv --python 3.12 .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cu124   # skip on CPU-only machines
+pip install -r requirements.txt -r requirements-dev.txt
+python -m pytest                                                        # unit tests
 ```
+
+> [!TIP]
+> If model downloads hang while `curl https://huggingface.co` works, your network's IPv6 route
+> is probably broken. Fix IPv6 or prefer IPv4 in `/etc/gai.conf`; once models are cached you can
+> run with `HF_HUB_OFFLINE=1`.
+
+### Rebuilding the search index (after any chunking change or a new EPUB)
+```bash
+python scripts/extract_book.py        # refuses to write if chapter numbers have gaps/duplicates
+python scripts/clean_book.py
+python scripts/chunk_book.py          # ~300-word chunks + character headers
+python scripts/embed_book.py --check-tokens   # must report 0 texts over 512 tokens
+python scripts/embed_book.py          # GPU: a few minutes
+python scripts/build_index.py         # FAISS + BM25 keyword index
+```
+
+### Measuring answer quality
+`data/eval/questions.json` holds the fixed test set (see `data/eval/README.md`).
+```bash
+python scripts/eval_answers.py --mode search --label my-change   # free: retrieval only
+python scripts/eval_answers.py --mode full --label my-change     # answers + grading (paid)
+```
+Full runs use `GROQ_EVAL_API_KEY` (falls back to `GROQ_API_KEY`) and print their cost plus the
+running total across all runs in `data/eval/runs/`.
 
 ### 2. Configure Environment Key
 Create a `.env` file in the project root containing your Groq API credentials. A placeholder template is provided in [.env.example](file:///d:/RI-AI/ri-ai/.env.example):
 ```env
 GROQ_API_KEY=your_groq_api_key_here
+# Optional: separate (paid) key for scripts/eval_answers.py
+GROQ_EVAL_API_KEY=
 ```
+The API answers with `llama-3.3-70b-versatile`. If Groq rate-limits it, the API retries once,
+then answers with `llama-3.1-8b-instant` and sets `"degraded": true` in the response; if both are
+limited it returns HTTP 503 ("LoreForge is busy right now…"). Answers are cached in
+`data/answer_cache.sqlite`; the cache resets automatically whenever the index is rebuilt.
 *Note: The `.env` file containing your actual credentials is automatically ignored by Git and should never be checked in.*
 
 ### 2. Executing the Pipeline Stages
