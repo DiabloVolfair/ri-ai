@@ -12,3 +12,4 @@ tqdm>=4.65.0
 ebooklib>=0.18
 beautifulsoup4>=4.12.0
 rich>=13.0.0
+rank_bm25>=0.2.2

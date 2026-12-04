@@ -29,7 +29,7 @@ CANDIDATES_PER_SOURCE = 30
 RRF_K = 60
 
 # Cross-encoder used to re-rank fused candidates
-RERANKER_MODEL = "BAAI/bge-reranker-base"
+RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 
 # Only the best fused candidates are re-ranked (keeps CPU latency in budget)
 RERANK_CANDIDATES = 30
