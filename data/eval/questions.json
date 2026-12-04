@@ -1,0 +1,405 @@
+[
+  {
+    "id": "q01",
+    "question": "What does the Spring Autumn Cicada do, and what rank is it?",
+    "category": "exact_name",
+    "reference_answer": "A Rank six Gu that sends Fang Yuan back in time (rebirth); it was reborn with him and can be used again.",
+    "expected_chapters": [
+      1,
+      2,
+      19
+    ]
+  },
+  {
+    "id": "q02",
+    "question": "What is the Liquor worm and why does Fang Yuan want it?",
+    "category": "exact_name",
+    "reference_answer": "A Gu attracted by the aroma of wine; Fang Yuan wants to refine it as his vital Gu because it is much better than the clan's Moonlight Gu.",
+    "expected_chapters": [
+      7,
+      8
+    ]
+  },
+  {
+    "id": "q03",
+    "question": "What is the Moonlight Gu?",
+    "category": "exact_name",
+    "reference_answer": "The Gu Yue clan's symbolic Gu, used to attack with crescent moon blades; most students pick it as their vital Gu.",
+    "expected_chapters": [
+      8,
+      22
+    ]
+  },
+  {
+    "id": "q04",
+    "question": "What are the Hope Gu?",
+    "category": "exact_name",
+    "reference_answer": "Dots of light at the Awakening Ceremony that enter the youths to open their apertures and reveal their talent.",
+    "expected_chapters": [
+      5
+    ]
+  },
+  {
+    "id": "q05",
+    "question": "What does the White Jade Gu come from?",
+    "category": "exact_name",
+    "reference_answer": "It is a Rank two Gu refined by combining the White Boar Gu with the Jade Skin Gu.",
+    "expected_chapters": [
+      64,
+      79
+    ]
+  },
+  {
+    "id": "q06",
+    "question": "What is the Northern Dark Ice Soul physique?",
+    "category": "exact_name",
+    "reference_answer": "One of the Ten Extreme physiques (aptitudes above A grade); it is Bai Ning Bing's physique and gives very fast primeval essence recovery.",
+    "expected_chapters": [
+      135
+    ]
+  },
+  {
+    "id": "q07",
+    "question": "Who is Fang Zheng?",
+    "category": "character",
+    "reference_answer": "Fang Yuan's twin younger brother, who is found to have A grade talent at the Awakening Ceremony.",
+    "expected_chapters": [
+      2,
+      3
+    ]
+  },
+  {
+    "id": "q08",
+    "question": "Who is Bai Ning Bing?",
+    "category": "character",
+    "reference_answer": "A genius of the Bai clan with the Northern Dark Ice Soul physique; Fang Yuan's rival and later ally on Qing Mao Mountain.",
+    "expected_chapters": [
+      1,
+      135
+    ]
+  },
+  {
+    "id": "q09",
+    "question": "Who is Shen Cui?",
+    "category": "character",
+    "reference_answer": "A servant girl who tries to seduce Fang Yuan to become his concubine; in his previous life she deceived him.",
+    "expected_chapters": [
+      3
+    ]
+  },
+  {
+    "id": "q10",
+    "question": "Who is Jia Jin Sheng?",
+    "category": "character",
+    "reference_answer": "A travelling merchant who sells Gu on Qing Mao Mountain; he is accused of selling a fake Black Boar Gu.",
+    "expected_chapters": [
+      42,
+      44,
+      45
+    ]
+  },
+  {
+    "id": "q11",
+    "question": "Who is Gu Yue Chi Chen?",
+    "category": "character",
+    "reference_answer": "A youth of the Chi family branch of the Gu Yue clan, a peer of Fang Yuan backed by elder Gu Yue Chi Lian.",
+    "expected_chapters": [
+      4,
+      21
+    ]
+  },
+  {
+    "id": "q12",
+    "question": "Who is Shang Xin Ci?",
+    "category": "character",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      235
+    ]
+  },
+  {
+    "id": "q13",
+    "question": "Who was the Flower Wine Monk?",
+    "category": "character",
+    "reference_answer": "A demonic Rank five Gu Master who killed the Gu Yue clan's fourth-generation clan head in a sneak attack; Fang Yuan searches for his inheritance.",
+    "expected_chapters": [
+      4,
+      7,
+      8
+    ]
+  },
+  {
+    "id": "q14",
+    "question": "What grade of talent did Fang Yuan get at the Awakening Ceremony?",
+    "category": "event",
+    "reference_answer": "C grade.",
+    "expected_chapters": [
+      3,
+      5
+    ]
+  },
+  {
+    "id": "q15",
+    "question": "What happened during the fight on the mountain path when Bai Ning Bing's arm self-detonated?",
+    "category": "event",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      139
+    ]
+  },
+  {
+    "id": "q16",
+    "question": "What did the young Gu Master accuse Jia Jin Sheng of?",
+    "category": "event",
+    "reference_answer": "Selling him a fake Black Boar Gu for two hundred and fifty primeval stones; it was really an ordinary stinky fat worm.",
+    "expected_chapters": [
+      44
+    ]
+  },
+  {
+    "id": "q17",
+    "question": "How did Fang Yuan die in his previous life at the start of the story?",
+    "category": "event",
+    "reference_answer": "The righteous factions besieged his lair to take the Spring Autumn Cicada; he used the Cicada (self-detonated) and was reborn.",
+    "expected_chapters": [
+      1,
+      2
+    ]
+  },
+  {
+    "id": "q18",
+    "question": "Where did Fang Yuan find the Jade Skin Gu?",
+    "category": "event",
+    "reference_answer": "It had been prepared in the Flower Wine Monk's inheritance.",
+    "expected_chapters": [
+      79
+    ]
+  },
+  {
+    "id": "q19",
+    "question": "Who raised Fang Yuan and Fang Zheng after their parents died?",
+    "category": "event",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": []
+  },
+  {
+    "id": "q20",
+    "question": "What happens when Fang Yuan first tries to catch the Liquor worm?",
+    "category": "event",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      7,
+      8,
+      10
+    ]
+  },
+  {
+    "id": "q21",
+    "question": "How does Fang Yuan's relationship with Bai Ning Bing change over the Qing Mao Mountain arc?",
+    "category": "broad",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      135,
+      139,
+      189,
+      199,
+      211,
+      214
+    ],
+    "arcs": {
+      "first_clash": [
+        135,
+        136,
+        137,
+        138,
+        139
+      ],
+      "alliance": [
+        189,
+        194,
+        198,
+        199
+      ],
+      "ending": [
+        206,
+        211,
+        213,
+        214
+      ]
+    }
+  },
+  {
+    "id": "q22",
+    "question": "What role does the Spring Autumn Cicada play across the whole novel?",
+    "category": "broad",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      1,
+      19,
+      52,
+      106,
+      2232,
+      2236
+    ],
+    "arcs": {
+      "rebirth": [
+        1,
+        2,
+        19
+      ],
+      "early_use": [
+        52,
+        105,
+        106,
+        119
+      ],
+      "late_story": [
+        2224,
+        2232,
+        2236
+      ]
+    }
+  },
+  {
+    "id": "q23",
+    "question": "How does Fang Zheng's path differ from Fang Yuan's over the story?",
+    "category": "broad",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      2,
+      3,
+      2179,
+      2198
+    ],
+    "arcs": {
+      "childhood": [
+        2,
+        3,
+        6
+      ],
+      "middle": [],
+      "late": [
+        2179,
+        2191,
+        2198
+      ]
+    }
+  },
+  {
+    "id": "q24",
+    "question": "How is Heavenly Court involved in the story and how does its conflict with Fang Yuan develop?",
+    "category": "broad",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      468,
+      2232,
+      2237
+    ],
+    "arcs": {
+      "introduced": [
+        468,
+        490,
+        503
+      ],
+      "middle": [],
+      "climax": [
+        2232,
+        2236,
+        2237
+      ]
+    }
+  },
+  {
+    "id": "q25",
+    "question": "How does Fang Yuan use the Flower Wine Monk's inheritance throughout the early story?",
+    "category": "broad",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      8,
+      12,
+      79
+    ],
+    "arcs": {
+      "search": [
+        7,
+        8,
+        12
+      ],
+      "inheritance": [
+        62,
+        64,
+        79
+      ],
+      "aftermath": []
+    }
+  },
+  {
+    "id": "q26",
+    "question": "How does Shang Xin Ci's story develop from her introduction to the end of the novel?",
+    "category": "broad",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [
+      235,
+      2226
+    ],
+    "arcs": {
+      "introduction": [
+        235,
+        236,
+        237
+      ],
+      "middle": [],
+      "late": [
+        2124,
+        2226
+      ]
+    }
+  },
+  {
+    "id": "q27",
+    "question": "What is the name of Fang Yuan's pet dragon?",
+    "category": "not_in_book",
+    "reference_answer": "I could not find this in the book",
+    "expected_chapters": []
+  },
+  {
+    "id": "q28",
+    "question": "Which university did Fang Yuan graduate from?",
+    "category": "not_in_book",
+    "reference_answer": "I could not find this in the book",
+    "expected_chapters": []
+  },
+  {
+    "id": "q29",
+    "question": "What smartphone does Bai Ning Bing use?",
+    "category": "not_in_book",
+    "reference_answer": "I could not find this in the book",
+    "expected_chapters": []
+  },
+  {
+    "id": "q30",
+    "question": "Who won the Gu Yue clan's annual football tournament?",
+    "category": "not_in_book",
+    "reference_answer": "I could not find this in the book",
+    "expected_chapters": []
+  },
+  {
+    "id": "q31",
+    "question": "How does the novel end for Fang Yuan?",
+    "category": "broad",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [],
+    "arcs": {
+      "ending": []
+    },
+    "pending_full_book": true
+  },
+  {
+    "id": "q32",
+    "question": "What happens in the final battle after Chapter 2237?",
+    "category": "event",
+    "reference_answer": "TODO-owner",
+    "expected_chapters": [],
+    "pending_full_book": true
+  }
+]
