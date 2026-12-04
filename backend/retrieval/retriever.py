@@ -29,6 +29,7 @@ class Retriever:
         metadata_path: str = DEFAULT_METADATA_PATH,
         chunks_path: Optional[str] = None,
         bm25_path: str = DEFAULT_BM25_PATH,
+        reranker: Optional[Any] = None,
     ):
         """Initializes the Retriever.
 
@@ -52,6 +53,8 @@ class Retriever:
         self.chunks_map: Optional[Dict[str, Dict[str, Any]]] = None
         self.bm25_path = Path(bm25_path)
         self.bm25: Optional[BM25Index] = None
+        # Optional Reranker (backend.retrieval.reranker); None keeps the fused order
+        self.reranker = reranker
 
     @classmethod
     def from_parts(
@@ -204,4 +207,7 @@ class Retriever:
         """
         if top_k <= 0:
             raise ValueError("top_k must be a positive integer.")
-        return self.candidates(query, max_chapter=max_chapter)[:top_k]
+        candidates = self.candidates(query, max_chapter=max_chapter)
+        if self.reranker is None:
+            return candidates[:top_k]
+        return self.reranker.rerank(query, candidates, top_n=top_k)

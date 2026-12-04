@@ -27,3 +27,6 @@ INDEX_TYPE = "IndexFlatIP"
 DEFAULT_BM25_PATH = str(PROJECT_ROOT / "data" / "bm25_index.pkl")
 CANDIDATES_PER_SOURCE = 30
 RRF_K = 60
+
+# Cross-encoder used to re-rank fused candidates
+RERANKER_MODEL = "BAAI/bge-reranker-base"

@@ -21,13 +21,13 @@ from backend.evaluation.dataset import load_questions  # noqa: E402
 from backend.evaluation.runner import run_eval  # noqa: E402
 
 
-def build_pipeline(mode: str):
+def build_pipeline(mode: str, rerank: bool = True):
     """Builds the same retriever/engine the API uses, plus the grader for full runs."""
     from backend.api.main import build_rag_engine
 
     api_key = os.environ.get("GROQ_EVAL_API_KEY") or os.environ.get("GROQ_API_KEY")
     engine = build_rag_engine(api_key=api_key if mode == "full" else None,
-                              with_llm=(mode == "full"))
+                              with_llm=(mode == "full"), with_reranker=rerank)
     grader = None
     if mode == "full":
         from backend.generation.groq_provider import GroqProvider
@@ -44,12 +44,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["search", "full"], required=True)
     parser.add_argument("--label", required=True)
+    parser.add_argument("--no-rerank", action="store_true", help="Skip the cross-encoder.")
+    parser.add_argument("--top-k", type=int, default=None, help="Passages per question.")
     args = parser.parse_args()
 
     load_dotenv()
     questions = load_questions(str(QUESTIONS_PATH))
-    engine, grader = build_pipeline(args.mode)
-    result = run_eval(questions, engine.retriever, engine, grader, mode=args.mode)
+    engine, grader = build_pipeline(args.mode, rerank=not args.no_rerank)
+    kwargs = {"top_k": args.top_k} if args.top_k else {}
+    result = run_eval(questions, engine.retriever, engine, grader, mode=args.mode, **kwargs)
 
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")

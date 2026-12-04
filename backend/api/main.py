@@ -10,12 +10,15 @@ from dotenv import load_dotenv
 from backend.api.routes import router
 
 
-def build_rag_engine(api_key: Optional[str] = None, with_llm: bool = True):
+def build_rag_engine(
+    api_key: Optional[str] = None, with_llm: bool = True, with_reranker: bool = True
+):
     """Builds the RAG pipeline used by the API and the evaluation script.
 
     Args:
         api_key: Groq key override (defaults to GROQ_API_KEY).
         with_llm: False builds retrieval only (no Groq key needed).
+        with_reranker: False skips the cross-encoder (fused order is kept).
     """
     from backend.embeddings.config import (
         DEVICE,
@@ -36,10 +39,15 @@ def build_rag_engine(api_key: Optional[str] = None, with_llm: bool = True):
         max_sequence_length=MAX_SEQUENCE_LENGTH,
         normalize_embeddings=NORMALIZE_EMBEDDINGS,
     )
+    reranker = None
+    if with_reranker:
+        from backend.retrieval.reranker import CrossEncoderReranker
+        reranker = CrossEncoderReranker(device=DEVICE)
     retriever = Retriever(
         provider=embed_provider,
         index_path=DEFAULT_INDEX_PATH,
         metadata_path=DEFAULT_METADATA_PATH,
+        reranker=reranker,
     )
     retriever.load_index()
 
