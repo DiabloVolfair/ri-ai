@@ -36,3 +36,6 @@ class AskResponse(BaseModel):
 
     answer: str = Field(..., description="Context-grounded natural-language generated answer.")
     sources: List[SourceItem] = Field(..., description="List of source context documents cited.")
+    degraded: bool = Field(
+        False, description="True when a smaller fallback model answered (primary rate limited)."
+    )

@@ -1,11 +1,16 @@
 """Orchestrator linking retrieval and text generation into an end-to-end RAG pipeline."""
 
-from typing import Any, Dict, Optional
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
 from backend.generation.answer_cache import AnswerCache
 from backend.generation.config import DEFAULT_K_CHUNKS
-from backend.generation.llm_provider import LLMProvider
+from backend.generation.llm_provider import LLMProvider, RateLimitedError
 from backend.generation.prompt_builder import PromptBuilder
+
+
+class ServiceBusyError(Exception):
+    """Every configured LLM is rate limited; the caller should ask the user to retry."""
 
 
 class RAGEngine:
@@ -16,6 +21,8 @@ class RAGEngine:
         retriever: Any,
         llm_provider: Optional[LLMProvider],
         cache: Optional[AnswerCache] = None,
+        fallback_llm: Optional[LLMProvider] = None,
+        retry_delay_s: float = 2.0,
     ):
         """Initializes the RAGEngine orchestrator.
 
@@ -23,10 +30,14 @@ class RAGEngine:
             retriever: Retriever exposing retrieve(query, top_k, max_chapter).
             llm_provider: Provider for the final answer (None = retrieval-only use).
             cache: Optional answer cache.
+            fallback_llm: Smaller model used when the primary stays rate limited.
+            retry_delay_s: Wait before the single retry of the primary.
         """
         self.retriever = retriever
         self.llm_provider = llm_provider
         self.cache = cache
+        self.fallback_llm = fallback_llm
+        self.retry_delay_s = retry_delay_s
         self.prompt_builder = PromptBuilder()
 
     def answer_question(
@@ -40,7 +51,10 @@ class RAGEngine:
             max_chapter: Highest chapter the answer may use (None = whole book).
 
         Returns:
-            Dict[str, Any]: question, answer, retrieved_chunks, degraded, cached.
+            Dict[str, Any]: question, answer, retrieved_chunks, degraded, cached, usage.
+
+        Raises:
+            ServiceBusyError: When the primary (after one retry) and fallback are limited.
         """
         if self.cache is not None:
             hit = self.cache.get(question, max_chapter, top_k)
@@ -49,15 +63,34 @@ class RAGEngine:
 
         chunks = self.retriever.retrieve(question, top_k=top_k, max_chapter=max_chapter)
         prompt = self.prompt_builder.build(chunks, question)
-        answer = self.llm_provider.generate(prompt)
+        answer, degraded, usage = self._generate(prompt)
 
         result = {
             "question": question,
             "answer": answer,
             "retrieved_chunks": chunks,
-            "degraded": False,
+            "degraded": degraded,
             "cached": False,
+            "usage": usage,
         }
         if self.cache is not None and not result["degraded"]:
             self.cache.put(question, max_chapter, top_k, result)
         return result
+
+    def _generate(self, prompt: str) -> Tuple[str, bool, List[Dict[str, Any]]]:
+        """Primary model, one retry on rate limit, then the fallback model (degraded)."""
+        for attempt in range(2):
+            try:
+                answer = self.llm_provider.generate(prompt)
+                return answer, False, [getattr(self.llm_provider, "last_usage", None)]
+            except RateLimitedError:
+                if attempt == 0:
+                    time.sleep(self.retry_delay_s)
+
+        if self.fallback_llm is not None:
+            try:
+                answer = self.fallback_llm.generate(prompt)
+                return answer, True, [getattr(self.fallback_llm, "last_usage", None)]
+            except RateLimitedError:
+                pass
+        raise ServiceBusyError("All language models are rate limited.")

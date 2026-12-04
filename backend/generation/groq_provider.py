@@ -2,10 +2,11 @@
 
 import os
 from typing import Optional
+import groq
 from groq import Groq
 
 from backend.generation.config import GROQ_MODEL_NAME, MAX_TOKENS, TEMPERATURE
-from backend.generation.llm_provider import LLMProvider
+from backend.generation.llm_provider import LLMProvider, RateLimitedError
 
 
 class GroqProvider(LLMProvider):
@@ -76,6 +77,8 @@ class GroqProvider(LLMProvider):
             
             return content.strip()
             
+        except groq.RateLimitError as e:
+            raise RateLimitedError(f"Groq rate limit reached ({self.model_name}): {e}") from e
         except Exception as e:
             raise RuntimeError(f"Failed to generate text using Groq Cloud API: {e}")
 

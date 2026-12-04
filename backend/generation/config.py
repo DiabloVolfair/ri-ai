@@ -6,6 +6,9 @@ from pathlib import Path
 # Groq Cloud LLM settings
 GROQ_MODEL_NAME: str = "llama-3.3-70b-versatile"
 
+# Small model: fallback answers, routing/planning, eval grading
+FALLBACK_MODEL_NAME: str = "llama-3.1-8b-instant"
+
 # Token generation constraints
 MAX_TOKENS: int = 1024
 

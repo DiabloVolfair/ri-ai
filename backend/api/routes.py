@@ -3,6 +3,9 @@
 from fastapi import APIRouter, HTTPException, Request
 
 from backend.api.schemas import AskRequest, AskResponse, SourceItem
+from backend.generation.rag_engine import ServiceBusyError
+
+BUSY_MESSAGE = "LoreForge is busy right now. Please try again in a minute."
 
 router = APIRouter()
 
@@ -61,9 +64,12 @@ def ask_question(req: AskRequest, request: Request) -> AskResponse:
 
         return AskResponse(
             answer=results.get("answer", "I could not find this in the book"),
-            sources=sources
+            sources=sources,
+            degraded=bool(results.get("degraded", False)),
         )
 
+    except ServiceBusyError:
+        raise HTTPException(status_code=503, detail=BUSY_MESSAGE)
     except Exception as e:
         # HTTP 500 with detailed error message
         raise HTTPException(

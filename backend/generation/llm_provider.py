@@ -26,3 +26,7 @@ class LLMProvider(ABC):
             str: Model name identifier.
         """
         pass
+
+
+class RateLimitedError(Exception):
+    """Raised by a provider when the upstream API refuses the call for rate/quota limits."""

@@ -33,7 +33,7 @@ def build_rag_engine(
     from backend.embeddings.sentence_transformer_provider import SentenceTransformerProvider
     from backend.retrieval.config import DEFAULT_INDEX_PATH, DEFAULT_METADATA_PATH
     from backend.retrieval.retriever import Retriever
-    from backend.generation.config import GROQ_MODEL_NAME
+    from backend.generation.config import FALLBACK_MODEL_NAME, GROQ_MODEL_NAME
     from backend.generation.groq_provider import GroqProvider
     from backend.generation.rag_engine import RAGEngine
 
@@ -56,11 +56,16 @@ def build_rag_engine(
     retriever.load_index()
 
     llm_provider = GroqProvider(model_name=GROQ_MODEL_NAME, api_key=api_key) if with_llm else None
+    fallback_llm = (
+        GroqProvider(model_name=FALLBACK_MODEL_NAME, api_key=api_key) if with_llm else None
+    )
     cache = None
     if with_cache and with_llm:
         from backend.generation.answer_cache import AnswerCache
         cache = AnswerCache()
-    return RAGEngine(retriever=retriever, llm_provider=llm_provider, cache=cache)
+    return RAGEngine(
+        retriever=retriever, llm_provider=llm_provider, cache=cache, fallback_llm=fallback_llm
+    )
 
 
 @asynccontextmanager
