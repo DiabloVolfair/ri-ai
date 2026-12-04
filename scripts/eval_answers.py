@@ -27,7 +27,8 @@ def build_pipeline(mode: str, rerank: bool = True):
 
     api_key = os.environ.get("GROQ_EVAL_API_KEY") or os.environ.get("GROQ_API_KEY")
     engine = build_rag_engine(api_key=api_key if mode == "full" else None,
-                              with_llm=(mode == "full"), with_reranker=rerank)
+                              with_llm=(mode == "full"), with_reranker=rerank,
+                              with_cache=False)
     grader = None
     if mode == "full":
         from backend.generation.groq_provider import GroqProvider

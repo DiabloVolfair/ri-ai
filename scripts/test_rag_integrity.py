@@ -75,7 +75,7 @@ def test_rag_pipeline_flow() -> None:
     
     # Minimal mock retriever class
     class MockRetriever:
-        def retrieve(self, query: str, top_k: int = 5):
+        def retrieve(self, query: str, top_k: int = 5, max_chapter=None):
             return [
                 {
                     "chunk_id": "RI-MOCK-001",

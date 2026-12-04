@@ -2,6 +2,8 @@
 
 from typing import Any, Dict, List
 
+from backend.generation.config import FALLBACK_SENTENCE
+
 
 class PromptBuilder:
     """Formats retrieved book chunks and builds strict grounded instruction templates."""
@@ -38,17 +40,24 @@ class PromptBuilder:
 
         # Build prompt using a clear structure instructing the LLM
         prompt = (
-            f"You are a highly precise, context-grounded AI assistant specializing in the novel 'Reverend Insanity'.\n"
-            f"Your task is to answer the user's question relying ONLY on the text segments provided under [START OF CONTEXT] and [END OF CONTEXT].\n\n"
-            f"Strict Constraints:\n"
-            f"1. Base your answer strictly on the provided context. Do not make assumptions, extend details, or use any external knowledge about the novel.\n"
-            f"2. If the context does not contain enough information to answer the question, or if you are in doubt, you MUST respond with exactly this sentence and nothing else: \"I could not find this in the book\".\n"
-            f"3. You must include inline citations. Whenever you state a fact derived from a specific context block, append the citation formatted exactly as [chunk_id] (e.g. [RI-0001-005]) at the end of the sentence or statement referencing it.\n\n"
-            f"[START OF CONTEXT]\n"
+            "You are a precise, context-grounded assistant for the novel 'Reverend Insanity'.\n"
+            "Answer the user's question using ONLY the passages between [START OF CONTEXT] and "
+            "[END OF CONTEXT].\n\n"
+            "Rules:\n"
+            "1. Use only the passages. Do not add outside knowledge about the novel.\n"
+            "2. Answer whatever the passages support. If they cover only part of the question, "
+            "answer that part and say clearly which part the passages do not cover. Reply with "
+            f"exactly \"{FALLBACK_SENTENCE}\" and nothing else only when none of the passages "
+            "is relevant to the question.\n"
+            "3. Cite every fact with its passage id in square brackets, e.g. [RI-0001-005], at "
+            "the end of the sentence that uses it.\n"
+            "4. Name characters explicitly instead of using a pronoun whenever the passages "
+            "could make 'he' or 'she' ambiguous.\n\n"
+            "[START OF CONTEXT]\n"
             f"{context_str}\n"
-            f"[END OF CONTEXT]\n\n"
+            "[END OF CONTEXT]\n\n"
             f"User Question: {query}\n\n"
-            f"Grounded Answer:"
+            "Grounded Answer:"
         )
 
         return prompt

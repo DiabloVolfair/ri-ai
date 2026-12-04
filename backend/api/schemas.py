@@ -14,11 +14,11 @@ class AskRequest(BaseModel):
         examples=["What is the Spring Autumn Cicada?"],
     )
     top_k: Optional[int] = Field(
-        5,
+        8,
         ge=1,
         le=20,
         description="Number of context document chunks to retrieve.",
-        examples=[5],
+        examples=[8],
     )
 
 
