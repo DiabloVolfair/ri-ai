@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.parser.epub_parser import EPUBParser
 from backend.parser.models import EPUBParserError
+from backend.parser.validate import validate_chapter_sequence
 
 logging.basicConfig(
     level=logging.INFO,
@@ -52,6 +53,16 @@ def main() -> None:
 
         # Convert ExtractionResult object to dictionary
         output_data = extraction_result.to_dict()
+
+        # Refuse to write a book whose chapter numbering is broken (gaps, duplicates, order)
+        problems = validate_chapter_sequence(output_data.get("chapters", []))
+        if problems:
+            for problem in problems:
+                logger.error("Chapter sequence problem: %s", problem)
+            logger.error("Not writing %s. Fix the source EPUB or the parser first.", output_path)
+            sys.exit(1)
+        last = output_data["chapters"][-1]
+        logger.info("Chapter sequence OK: 1..%d (last: %s)", last["chapter_number"], last["title"])
 
         # Ensure destination folder exists
         output_path.parent.mkdir(parents=True, exist_ok=True)
