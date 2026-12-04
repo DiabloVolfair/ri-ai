@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, HTTPException, Request
 
-from backend.api.schemas import AskRequest, AskResponse, SourceItem
+from backend.api.schemas import AskRequest, AskResponse, BookInfo, SourceItem
 from backend.generation.rag_engine import ServiceBusyError
 
 BUSY_MESSAGE = "LoreForge is busy right now. Please try again in a minute."
@@ -18,6 +18,15 @@ def health_check() -> dict:
         dict: Server status indicating operational status.
     """
     return {"status": "ok"}
+
+
+@router.get("/book", response_model=BookInfo)
+def book_info(request: Request) -> BookInfo:
+    """Title and last indexed chapter (the UI validates reading positions against it)."""
+    rag_engine = getattr(request.app.state, "rag_engine", None)
+    if not rag_engine:
+        raise HTTPException(status_code=500, detail="RAGEngine is not initialized.")
+    return BookInfo(title="Reverend Insanity", last_chapter=rag_engine.retriever.last_chapter())
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -41,7 +50,9 @@ def ask_question(req: AskRequest, request: Request) -> AskResponse:
 
     try:
         # Run Q&A pipeline
-        results = rag_engine.answer_question(req.question, top_k=req.top_k)
+        results = rag_engine.answer_question(
+            req.question, top_k=req.top_k, max_chapter=req.max_chapter
+        )
         
         # Compile source citations
         sources = []
@@ -66,6 +77,7 @@ def ask_question(req: AskRequest, request: Request) -> AskResponse:
             answer=results.get("answer", "I could not find this in the book"),
             sources=sources,
             degraded=bool(results.get("degraded", False)),
+            limited_to=results.get("limited_to"),
         )
 
     except ServiceBusyError:

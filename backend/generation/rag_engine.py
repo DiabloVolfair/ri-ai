@@ -60,6 +60,11 @@ class RAGEngine:
         Raises:
             ServiceBusyError: When the primary (after one retry) and fallback are limited.
         """
+        # A limit at or past the last chapter is the whole book (same answers, same cache)
+        last = getattr(self.retriever, "last_chapter", None)
+        if max_chapter is not None and last is not None and max_chapter >= last():
+            max_chapter = None
+
         if self.cache is not None:
             hit = self.cache.get(question, max_chapter, top_k)
             if hit is not None:
@@ -72,7 +77,7 @@ class RAGEngine:
             chunks = self._retrieve_broad(question, subqueries, top_k, max_chapter)
         else:
             chunks = self.retriever.retrieve(question, top_k=top_k, max_chapter=max_chapter)
-        prompt = self.prompt_builder.build(chunks, question)
+        prompt = self.prompt_builder.build(chunks, question, max_chapter=max_chapter)
         answer, degraded, usage = self._generate(prompt)
         # gpt-oss sometimes cites with full-width brackets; keep the [RI-....] format
         answer = answer.replace("\u3010", "[").replace("\u3011", "]")
@@ -86,6 +91,7 @@ class RAGEngine:
             "cached": False,
             "usage": usage,
             "subqueries": subqueries,
+            "limited_to": max_chapter,
         }
         if degraded:
             result["fallback_reason"] = self._fallback_reason

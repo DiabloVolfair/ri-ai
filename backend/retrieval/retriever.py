@@ -130,6 +130,15 @@ class Retriever:
             print("No BM25 index found; using vector search only.")
         print("Index loading and chunk map construction completed.")
 
+    def last_chapter(self) -> int:
+        """Highest chapter_number in the loaded chunks (computed once)."""
+        self.load_index()
+        if getattr(self, "_last_chapter", None) is None:
+            self._last_chapter = max(
+                (c.get("chapter_number", 0) for c in self.chunks_map.values()), default=0
+            )
+        return self._last_chapter
+
     def candidates(self, query: str, max_chapter: Optional[int] = None) -> List[Dict[str, Any]]:
         """Fused vector + keyword candidates, optionally limited to chapters <= max_chapter.
 

@@ -20,6 +20,13 @@ class AskRequest(BaseModel):
         description="Number of context document chunks to retrieve.",
         examples=[8],
     )
+    max_chapter: Optional[int] = Field(
+        None,
+        ge=1,
+        strict=True,
+        description="Spoiler-free mode: only use chapters 1..max_chapter (omit for whole book).",
+        examples=[412],
+    )
 
 
 class SourceItem(BaseModel):
@@ -39,3 +46,13 @@ class AskResponse(BaseModel):
     degraded: bool = Field(
         False, description="True when a smaller fallback model answered (primary rate limited)."
     )
+    limited_to: Optional[int] = Field(
+        None, description="Chapter limit applied to this answer, or null for the whole book."
+    )
+
+
+class BookInfo(BaseModel):
+    """Basic facts about the indexed book."""
+
+    title: str
+    last_chapter: int
