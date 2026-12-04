@@ -45,19 +45,30 @@ def run_eval(
             continue
         row: Dict[str, Any] = {"id": q.id, "category": q.category, "question": q.question}
         if mode == "full":
-            result = engine.answer_question(q.question, top_k=top_k)
+            try:
+                result = engine.answer_question(q.question, top_k=top_k)
+            except Exception as e:  # busy / provider failure: record it and keep going
+                row["error"] = f"{type(e).__name__}: {e}"
+                rows.append(row)
+                continue
             chunks = result["retrieved_chunks"]
             answer = result["answer"]
             usages = result.get("usage") or [engine.llm_provider.last_usage]
             cost += sum(usage_cost(u) for u in usages)
             row["answer"] = answer
+            row["degraded"] = bool(result.get("degraded", False))
             row["refusal_correct"] = refusal_correct(q, answer)
-            if q.category == "not_in_book":
+            if row["degraded"]:
+                row["answer_correct"] = False  # fallback-model answers don't score the pipeline
+            elif q.category == "not_in_book":
                 row["answer_correct"] = is_refusal(answer)
             elif is_refusal(answer):
                 row["answer_correct"] = False
             else:
-                row["answer_correct"] = grade_answer(grader_llm, q, answer)
+                try:
+                    row["answer_correct"] = grade_answer(grader_llm, q, answer)
+                except Exception as e:
+                    row["error"] = f"grader {type(e).__name__}: {e}"
                 cost += usage_cost(getattr(grader_llm, "last_usage", None))
         else:
             chunks = retriever.retrieve(q.question, top_k=top_k)
@@ -90,5 +101,7 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Dict[str, Any]]:
             "mean_coverage": mean([r.get("coverage") for r in rs]),
             "refusal_accuracy": mean([r.get("refusal_correct") for r in rs]),
             "answer_correct": sum(1 for r in rs if r.get("answer_correct")),
+            "degraded": sum(1 for r in rs if r.get("degraded")),
+            "errors": sum(1 for r in rs if r.get("error")),
         }
     return out

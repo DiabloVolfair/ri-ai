@@ -93,3 +93,50 @@ def test_groq_provider_records_last_usage():
     assert p.generate("x") == "hi"
     assert p.last_usage == {"prompt_tokens": 11, "completion_tokens": 3,
                             "model": "llama-3.3-70b-versatile"}
+
+
+class BusyThenOkEngine(FakeEngine):
+    def __init__(self):
+        super().__init__({"prompt_tokens": 1_000_000, "completion_tokens": 0,
+                          "model": "llama-3.3-70b-versatile"})
+        self.n = 0
+
+    def answer_question(self, question, top_k=8):
+        from backend.generation.rag_engine import ServiceBusyError
+        self.n += 1
+        if self.n == 1:
+            raise ServiceBusyError()
+        return super().answer_question(question, top_k)
+
+
+def test_full_run_survives_busy_question_and_keeps_cost():
+    grader = FakeLLM("CORRECT")
+    result = run_eval([q("q1"), q("q2")], FakeRetriever(), BusyThenOkEngine(), grader,
+                      mode="full")
+    rows = {r["id"]: r for r in result["rows"]}
+    assert "error" in rows["q1"] and rows["q2"]["answer_correct"] is True
+    assert result["cost_usd"] == pytest.approx(0.59, rel=0.01)
+    assert result["summary"]["ALL"]["errors"] == 1
+
+
+def test_degraded_answers_are_flagged_and_not_counted_correct():
+    class DegradedEngine(FakeEngine):
+        def answer_question(self, question, top_k=8):
+            return dict(super().answer_question(question, top_k), degraded=True)
+
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "llama-3.1-8b-instant"}
+    result = run_eval([q()], FakeRetriever(), DegradedEngine(usage), FakeLLM("CORRECT"),
+                      mode="full")
+    assert result["rows"][0]["degraded"] is True
+    assert result["summary"]["character"]["answer_correct"] == 0
+    assert result["summary"]["ALL"]["degraded"] == 1
+
+
+def test_grader_failure_is_recorded_not_fatal():
+    class BrokenGrader(FakeLLM):
+        def generate(self, prompt):
+            raise RuntimeError("grader down")
+
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "llama-3.3-70b-versatile"}
+    result = run_eval([q()], FakeRetriever(), FakeEngine(usage), BrokenGrader("x"), mode="full")
+    assert "error" in result["rows"][0]

@@ -67,6 +67,10 @@ def main() -> None:
         print(f"{cat:<13}{s['n']:>4}{str(s['search_hit_rate']):>8}"
               f"{str(s['mean_coverage']):>8}{str(s['refusal_accuracy']):>8}"
               f"{s['answer_correct']:>9}")
+    all_ = result["summary"].get("ALL", {})
+    if all_.get("errors") or all_.get("degraded"):
+        print(f"\nWARNING: {all_.get('errors', 0)} errors, {all_.get('degraded', 0)} degraded "
+              "answers (not counted correct). Re-run before using this for a step gate.")
     print(f"\nThis run: ${result['cost_usd']:.4f}   All runs so far: ${total_spent():.4f}")
     print(f"Saved: {out}")
 
