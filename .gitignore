@@ -37,3 +37,4 @@ data/faiss_index_metadata.json
 data/eval/runs/
 data/bm25_index.pkl
 data/answer_cache.sqlite
+data/baseline/
