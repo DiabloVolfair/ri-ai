@@ -195,6 +195,9 @@ class RuleBasedSemanticChunker:
         paragraphs = clean_content.split("\n\n")
         if not paragraphs or not paragraphs[0].strip():
             return []
+        paragraphs = [
+            part for para in paragraphs for part in split_long_paragraph(para, MAX_CHUNK_WORDS)
+        ]
 
         # Precompute gap scores between paragraphs
         gap_details = []
@@ -217,59 +220,49 @@ class RuleBasedSemanticChunker:
             buffer_paras.append(p)
             buffer_words += len(p.split())
 
+            # Over the size limit: split at the best gap before this paragraph
+            if buffer_words > MAX_CHUNK_WORDS and i > start_index:
+                best_g = start_index
+                best_score = -1
+                for g in range(start_index, i):
+                    g_score = gap_details[g]["score"]
+                    if g_score >= best_score:
+                        best_score = g_score
+                        best_g = g
+
+                chunk_paras = paragraphs[start_index : best_g + 1]
+                best_gap = gap_details[best_g]
+                split_reason = best_gap["reason"] if best_score > 0 else "max_chunk_limit"
+                split_conf = (
+                    best_gap["confidence"] if best_score > 0 else CONFIDENCE_MAX_CHUNK_LIMIT
+                )
+                chunks_data.append((chunk_paras, start_index, best_g, split_reason, split_conf))
+
+                # Restart the buffer right after the chosen gap
+                buffer_paras = []
+                buffer_words = 0
+                start_index = best_g + 1
+                i = start_index
+                continue
+
             # Chapter end handling
             if i == len(paragraphs) - 1:
-                chunks_data.append((buffer_paras, start_index, i, "chapter_end", CONFIDENCE_CHAPTER_END))
+                chunks_data.append(
+                    (buffer_paras, start_index, i, "chapter_end", CONFIDENCE_CHAPTER_END)
+                )
                 break
 
-            # Process chunk boundaries if minimum size threshold is met
             if buffer_words >= MIN_CHUNK_WORDS:
                 gap = gap_details[i]
-
-                # Case A: High-priority split (scene break or time skip)
-                if gap["score"] >= HIGH_PRIORITY_SCORE:
-                    chunks_data.append((buffer_paras, start_index, i, gap["reason"], gap["confidence"]))
+                high = gap["score"] >= HIGH_PRIORITY_SCORE
+                medium = buffer_words >= TARGET_CHUNK_WORDS and gap["score"] >= MEDIUM_PRIORITY_SCORE
+                if high or medium:
+                    chunks_data.append(
+                        (buffer_paras, start_index, i, gap["reason"], gap["confidence"])
+                    )
                     buffer_paras = []
                     buffer_words = 0
                     start_index = i + 1
-                    i += 1
-                    continue
-
-                # Case B: Target size reached and medium-priority split encountered
-                if buffer_words >= TARGET_CHUNK_WORDS and gap["score"] >= MEDIUM_PRIORITY_SCORE:
-                    chunks_data.append((buffer_paras, start_index, i, gap["reason"], gap["confidence"]))
-                    buffer_paras = []
-                    buffer_words = 0
-                    start_index = i + 1
-                    i += 1
-                    continue
-
-                # Case C: Maximum word limit reached (requires optimal backtracking split)
-                if buffer_words >= MAX_CHUNK_WORDS:
-                    best_g = start_index
-                    best_score = -1
-
-                    for g in range(start_index, i):
-                        g_score = gap_details[g]["score"]
-                        if g_score >= best_score:
-                            best_score = g_score
-                            best_g = g
-
-                    chunk_paras = paragraphs[start_index : best_g + 1]
-                    best_gap = gap_details[best_g]
-                    split_reason = best_gap["reason"] if best_score > 0 else "max_chunk_limit"
-                    split_conf = best_gap["confidence"] if best_score > 0 else CONFIDENCE_MAX_CHUNK_LIMIT
-
-                    chunks_data.append((chunk_paras, start_index, best_g, split_reason, split_conf))
-
-                    # Reinitialize buffer for backtrack processing starting from best_g + 1
-                    buffer_paras = []
-                    buffer_words = 0
-                    start_index = best_g + 1
-                    
-                    # Backtrack loop counter and rebuild buffer
-                    i = start_index
-                    continue
 
             i += 1
 
@@ -312,3 +305,109 @@ class RuleBasedSemanticChunker:
             )
 
         return results
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?。\"”])\s+")
+
+
+def split_long_paragraph(paragraph: str, max_words: int) -> List[str]:
+    """Splits a paragraph longer than max_words at sentence ends (hard word split as last resort).
+
+    Args:
+        paragraph: Paragraph text.
+        max_words: Maximum words per returned piece.
+
+    Returns:
+        List[str]: The paragraph itself when short enough, else pieces of <= max_words words.
+    """
+    if len(paragraph.split()) <= max_words:
+        return [paragraph]
+
+    pieces: List[str] = []
+    for sentence in _SENTENCE_END.split(paragraph.strip()):
+        words = sentence.split()
+        for start in range(0, len(words), max_words):
+            pieces.append(" ".join(words[start : start + max_words]))
+
+    # Greedily pack sentences back together up to max_words
+    packed: List[str] = []
+    for piece in pieces:
+        if packed and len(packed[-1].split()) + len(piece.split()) <= max_words:
+            packed[-1] = packed[-1] + " " + piece
+        else:
+            packed.append(piece)
+    return packed
+
+
+def merge_tiny_chunks(chunks: List[Chunk], min_words: int) -> List[Chunk]:
+    """Merges chunks under min_words into a neighbour from the same chapter.
+
+    A tiny chunk joins the previous chunk of its chapter, or the next one when it is the
+    chapter's first chunk. Chapters with a single chunk are left alone. Chunk indices, ids,
+    hashes and size fields are recomputed per chapter. Links are not touched (set globally).
+
+    Args:
+        chunks: Chunks in book order.
+        min_words: Word threshold below which a chunk is merged.
+
+    Returns:
+        List[Chunk]: Merged chunks in book order.
+    """
+    by_chapter: Dict[int, List[Chunk]] = {}
+    for c in chunks:
+        by_chapter.setdefault(c.chapter_number, []).append(c)
+
+    result: List[Chunk] = []
+    for chapter, group in by_chapter.items():
+        merged: List[Chunk] = []
+        carry: List[Chunk] = []  # tiny leading chunks waiting for the next chunk
+        for c in group:
+            if c.metadata.word_count < min_words and merged:
+                merged[-1] = _join(merged[-1], c)
+            elif c.metadata.word_count < min_words and len(group) > 1:
+                carry.append(c)
+            else:
+                for t in carry:
+                    c = _join(t, c)
+                carry = []
+                merged.append(c)
+        if carry:  # every chunk was tiny: keep them as one
+            joined = carry[0]
+            for t in carry[1:]:
+                joined = _join(joined, t)
+            merged.append(joined)
+
+        for idx, c in enumerate(merged, start=1):
+            c.chunk_index = idx
+            c.chunk_id = f"RI-{chapter:04d}-{idx:03d}"
+        result.extend(merged)
+    return result
+
+
+def _join(first: Chunk, second: Chunk) -> Chunk:
+    """Returns a new chunk holding first's content followed by second's."""
+    content = first.content + "\n\n" + second.content
+    meta = ChunkMetadata(
+        source_file=first.metadata.source_file,
+        chapter_title=first.metadata.chapter_title,
+        paragraph_count=first.metadata.paragraph_count + second.metadata.paragraph_count,
+        character_count=len(content),
+        word_count=len(content.split()),
+        start_paragraph=first.metadata.start_paragraph,
+        end_paragraph=second.metadata.end_paragraph,
+        book_id=first.metadata.book_id,
+    )
+    return Chunk(
+        chunk_id=first.chunk_id,
+        chapter_number=first.chapter_number,
+        chunk_index=first.chunk_index,
+        content=content,
+        content_hash=generate_content_hash(content),
+        chunk_type=classify_chunk_type(content),
+        estimated_tokens=estimate_tokens(content),
+        boundary_reason=second.boundary_reason,
+        confidence_score=second.confidence_score,
+        previous_chunk=None,
+        next_chunk=None,
+        metadata=meta,
+    )

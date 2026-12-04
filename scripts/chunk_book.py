@@ -11,7 +11,11 @@ from typing import Any, Dict, List
 # Add project root directory to sys.path to enable backend package imports
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backend.chunking.semantic_chunker import RuleBasedSemanticChunker, generate_content_hash
+from backend.chunking.semantic_chunker import (
+    RuleBasedSemanticChunker,
+    generate_content_hash,
+    merge_tiny_chunks,
+)
 from backend.chunking.models import (
     BookMetadata,
     ChunkingMetadata,
@@ -194,7 +198,7 @@ def main() -> None:
                 clean_content=clean_content,
                 source_file=source_file,
             )
-            all_chunks.extend(results)
+            all_chunks.extend(merge_tiny_chunks(results, config.TINY_CHUNK_WORDS))
 
         logger.info("Connecting navigation links across %d chunks...", len(all_chunks))
         for i, c in enumerate(all_chunks):

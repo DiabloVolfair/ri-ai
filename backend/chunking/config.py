@@ -1,9 +1,13 @@
 """Configuration constants for the semantic chunking engine."""
 
 # Word Count Constraints for sliding window
-MIN_CHUNK_WORDS: int = 200
-TARGET_CHUNK_WORDS: int = 500
-MAX_CHUNK_WORDS: int = 1000
+# Sized so chunk + context header fits bge-large's 512-token window (v2.0.0)
+MIN_CHUNK_WORDS: int = 150
+TARGET_CHUNK_WORDS: int = 300
+MAX_CHUNK_WORDS: int = 350
+
+# Chunks below this are merged into a neighbour in the same chapter
+TINY_CHUNK_WORDS: int = 100
 
 # Scoring Thresholds for split decisions
 HIGH_PRIORITY_SCORE: int = 7
@@ -29,4 +33,4 @@ CONFIDENCE_MAX_CHUNK_LIMIT: float = 0.30
 CONFIDENCE_CHAPTER_END: float = 1.0
 
 # Rule set version used for segment boundaries
-RULE_SET_VERSION: str = "v1.0.0"
+RULE_SET_VERSION: str = "v2.0.0"
