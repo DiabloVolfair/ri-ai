@@ -23,6 +23,7 @@ class RAGEngine:
         cache: Optional[AnswerCache] = None,
         fallback_llm: Optional[LLMProvider] = None,
         retry_delay_s: float = 2.0,
+        planner: Optional[Any] = None,
     ):
         """Initializes the RAGEngine orchestrator.
 
@@ -32,12 +33,14 @@ class RAGEngine:
             cache: Optional answer cache.
             fallback_llm: Smaller model used when the primary stays rate limited.
             retry_delay_s: Wait before the single retry of the primary.
+            planner: Optional QueryPlanner splitting broad questions into sub-queries.
         """
         self.retriever = retriever
         self.llm_provider = llm_provider
         self.cache = cache
         self.fallback_llm = fallback_llm
         self.retry_delay_s = retry_delay_s
+        self.planner = planner
         self.prompt_builder = PromptBuilder()
 
     def answer_question(
@@ -51,7 +54,8 @@ class RAGEngine:
             max_chapter: Highest chapter the answer may use (None = whole book).
 
         Returns:
-            Dict[str, Any]: question, answer, retrieved_chunks, degraded, cached, usage.
+            Dict[str, Any]: question, answer, retrieved_chunks, degraded, cached, usage,
+                subqueries.
 
         Raises:
             ServiceBusyError: When the primary (after one retry) and fallback are limited.
@@ -61,9 +65,16 @@ class RAGEngine:
             if hit is not None:
                 return dict(hit, cached=True)
 
-        chunks = self.retriever.retrieve(question, top_k=top_k, max_chapter=max_chapter)
+        subqueries: List[str] = self.planner.plan(question) if self.planner else []
+        plan_usage = [getattr(self.planner, "last_usage", None)] if self.planner else []
+
+        if subqueries:
+            chunks = self._retrieve_broad(question, subqueries, top_k, max_chapter)
+        else:
+            chunks = self.retriever.retrieve(question, top_k=top_k, max_chapter=max_chapter)
         prompt = self.prompt_builder.build(chunks, question)
         answer, degraded, usage = self._generate(prompt)
+        usage = [u for u in plan_usage + usage if u]
 
         result = {
             "question": question,
@@ -72,6 +83,7 @@ class RAGEngine:
             "degraded": degraded,
             "cached": False,
             "usage": usage,
+            "subqueries": subqueries,
         }
         if self.cache is not None and not result["degraded"]:
             self.cache.put(question, max_chapter, top_k, result)
@@ -94,3 +106,32 @@ class RAGEngine:
             except RateLimitedError:
                 pass
         raise ServiceBusyError("All language models are rate limited.")
+
+    def _retrieve_broad(
+        self, question: str, subqueries: List[str], top_k: int, max_chapter: Optional[int]
+    ) -> List[Dict[str, Any]]:
+        """Best passages per query (question + sub-queries), interleaved and de-duplicated.
+
+        Each list is re-ranked against its own query so every part of the story the planner
+        named keeps a share of the final passages.
+        """
+        limit = min(top_k + 2, 10)
+        queries = [question] + subqueries
+        per_query = -(-limit // len(queries)) + 1  # ceil + 1 spare for duplicates
+        reranker = getattr(self.retriever, "reranker", None)
+
+        lists = []
+        for q in queries:
+            cands = self.retriever.candidates(q, max_chapter=max_chapter)
+            if reranker is not None:
+                cands = reranker.rerank(q, cands, top_n=per_query)
+            lists.append(cands[:per_query])
+
+        merged: List[Dict[str, Any]] = []
+        seen = set()
+        for rank in range(per_query):
+            for cands in lists:
+                if rank < len(cands) and cands[rank]["chunk_id"] not in seen:
+                    seen.add(cands[rank]["chunk_id"])
+                    merged.append(cands[rank])
+        return merged[:limit]

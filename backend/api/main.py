@@ -15,6 +15,7 @@ def build_rag_engine(
     with_llm: bool = True,
     with_reranker: bool = True,
     with_cache: bool = True,
+    with_planner: bool = True,
 ):
     """Builds the RAG pipeline used by the API and the evaluation script.
 
@@ -23,6 +24,7 @@ def build_rag_engine(
         with_llm: False builds retrieval only (no Groq key needed).
         with_reranker: False skips the cross-encoder (fused order is kept).
         with_cache: False disables the answer cache (evaluation runs).
+        with_planner: False answers every question by the simple path.
     """
     from backend.embeddings.config import (
         DEVICE,
@@ -63,8 +65,18 @@ def build_rag_engine(
     if with_cache and with_llm:
         from backend.generation.answer_cache import AnswerCache
         cache = AnswerCache()
+    planner = None
+    if with_planner and with_llm:
+        from backend.generation.planner import QueryPlanner
+        planner = QueryPlanner(
+            GroqProvider(model_name=FALLBACK_MODEL_NAME, api_key=api_key, max_tokens=200)
+        )
     return RAGEngine(
-        retriever=retriever, llm_provider=llm_provider, cache=cache, fallback_llm=fallback_llm
+        retriever=retriever,
+        llm_provider=llm_provider,
+        cache=cache,
+        fallback_llm=fallback_llm,
+        planner=planner,
     )
 
 
