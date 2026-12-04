@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Sparkles, MessageSquare, Compass, Send } from "lucide-react";
+import ReadingPositionStep from "./ReadingPositionStep";
 
-export default function WelcomeScreen({ onSelectExample }) {
+export default function WelcomeScreen({ onSelectExample, position, lastChapter, onChoosePosition }) {
   const [inputText, setInputText] = useState("");
 
   const exampleQuestions = [
@@ -45,55 +46,62 @@ export default function WelcomeScreen({ onSelectExample }) {
         LoreForge — A semantic knowledge engine for books.
       </p>
 
-      {/* Question Input Field (First interactive element under tagline) */}
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-xl mb-12 flex gap-3 items-center"
-      >
-        <input
-          type="text"
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          placeholder="Ask a question about Reverend Insanity..."
-          className="flex-1 bg-white dark:bg-[#151411] border border-[#E5DFD3] dark:border-[#2C2923] rounded-lg px-4 py-3 text-sm text-[#1D1C1A] dark:text-[#EADECC] placeholder-[#8A8478] focus:outline-none focus:border-[#8C6D58] dark:focus:border-[#A69F90] focus:ring-0 transition-all shadow-sm"
-        />
-        <button
-          type="submit"
-          disabled={!inputText.trim()}
-          className="flex-shrink-0 w-11 h-11 rounded-lg bg-[#1D1C1A] dark:bg-[#EADECC] hover:bg-[#2B2A27] dark:hover:bg-[#FCFAF7] flex items-center justify-center text-[#F7F4EF] dark:text-[#0F0E0C] transition-all disabled:opacity-30 focus:outline-none shadow-sm"
-        >
-          <Send className="w-4 h-4" />
-        </button>
-      </form>
-
-      {/* Quick Suggestions Header */}
-      <div className="w-full text-left mb-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#8A8478] flex items-center gap-2">
-          <Compass className="w-4 h-4 text-[#8C6D58] dark:text-[#A69F90]" />
-          Or select a sample query to get started
-        </h3>
-      </div>
-
-      {/* Example Suggestion Cards (Below input) */}
-      <div className="grid gap-4 w-full sm:grid-cols-3">
-        {exampleQuestions.map((q, idx) => (
-          <button
-            key={idx}
-            onClick={() => onSelectExample(q.text)}
-            className="flex flex-col text-left p-4 rounded-xl border border-[#E5DFD3] dark:border-[#2C2923] bg-[#FCFAF7] dark:bg-[#151411] hover:bg-[#F2ECE0]/60 dark:hover:bg-[#1D1C19]/60 hover:border-[#D7CFC0] dark:hover:border-[#3D3A32] transition-all duration-200 group focus:outline-none focus:ring-1 focus:ring-[#8C6D58]/30 shadow-sm"
+      {/* Spoiler-free mode: no question box or examples until the reader says where they are */}
+      {!position ? (
+        <ReadingPositionStep lastChapter={lastChapter} onChoose={onChoosePosition} />
+      ) : (
+        <>
+          {/* Question Input Field (First interactive element under tagline) */}
+          <form
+            onSubmit={handleSubmit}
+            className="w-full max-w-xl mb-12 flex gap-3 items-center"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#E5DFD3]/40 dark:bg-[#2C2923]/40 flex items-center justify-center mb-3 group-hover:bg-[#E5DFD3]/80 dark:group-hover:bg-[#2C2923]/80 transition-all duration-200">
-              <MessageSquare className="w-4 h-4 text-[#8C6D58] dark:text-[#A69F90]" />
-            </div>
-            <h4 className="text-sm font-semibold text-[#1D1C1A] dark:text-[#EADECC] mb-1">
-              {q.text}
-            </h4>
-            <p className="text-xs text-[#6E6B64] dark:text-[#A69F90] leading-normal">
-              {q.desc}
-            </p>
-          </button>
-        ))}
-      </div>
+            <input
+              type="text"
+              value={inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              placeholder="Ask a question about Reverend Insanity..."
+              className="flex-1 bg-white dark:bg-[#151411] border border-[#E5DFD3] dark:border-[#2C2923] rounded-lg px-4 py-3 text-sm text-[#1D1C1A] dark:text-[#EADECC] placeholder-[#8A8478] focus:outline-none focus:border-[#8C6D58] dark:focus:border-[#A69F90] focus:ring-0 transition-all shadow-sm"
+            />
+            <button
+              type="submit"
+              disabled={!inputText.trim()}
+              className="flex-shrink-0 w-11 h-11 rounded-lg bg-[#1D1C1A] dark:bg-[#EADECC] hover:bg-[#2B2A27] dark:hover:bg-[#FCFAF7] flex items-center justify-center text-[#F7F4EF] dark:text-[#0F0E0C] transition-all disabled:opacity-30 focus:outline-none shadow-sm"
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          </form>
+    
+          {/* Quick Suggestions Header */}
+          <div className="w-full text-left mb-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#8A8478] flex items-center gap-2">
+              <Compass className="w-4 h-4 text-[#8C6D58] dark:text-[#A69F90]" />
+              Or select a sample query to get started
+            </h3>
+          </div>
+    
+          {/* Example Suggestion Cards (Below input) */}
+          <div className="grid gap-4 w-full sm:grid-cols-3">
+            {exampleQuestions.map((q, idx) => (
+              <button
+                key={idx}
+                onClick={() => onSelectExample(q.text)}
+                className="flex flex-col text-left p-4 rounded-xl border border-[#E5DFD3] dark:border-[#2C2923] bg-[#FCFAF7] dark:bg-[#151411] hover:bg-[#F2ECE0]/60 dark:hover:bg-[#1D1C19]/60 hover:border-[#D7CFC0] dark:hover:border-[#3D3A32] transition-all duration-200 group focus:outline-none focus:ring-1 focus:ring-[#8C6D58]/30 shadow-sm"
+              >
+                <div className="w-8 h-8 rounded-lg bg-[#E5DFD3]/40 dark:bg-[#2C2923]/40 flex items-center justify-center mb-3 group-hover:bg-[#E5DFD3]/80 dark:group-hover:bg-[#2C2923]/80 transition-all duration-200">
+                  <MessageSquare className="w-4 h-4 text-[#8C6D58] dark:text-[#A69F90]" />
+                </div>
+                <h4 className="text-sm font-semibold text-[#1D1C1A] dark:text-[#EADECC] mb-1">
+                  {q.text}
+                </h4>
+                <p className="text-xs text-[#6E6B64] dark:text-[#A69F90] leading-normal">
+                  {q.desc}
+                </p>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

@@ -27,6 +27,13 @@ export default function MessageBubble({ message }) {
           {message.content}
         </div>
 
+        {/* Spoiler-free mode: show which chapters the answer was limited to */}
+        {!isUser && message.limitedTo ? (
+          <p className="text-[11px] text-[#8A8478] px-1">
+            Answered from chapters 1–{message.limitedTo}
+          </p>
+        ) : null}
+
         {/* Citations / Grounded Sources display (For Bot Messages only) */}
         {!isUser && message.sources && message.sources.length > 0 && (
           <div className="mt-2 flex flex-col gap-2">

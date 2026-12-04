@@ -4,7 +4,15 @@ import MessageBubble from "./MessageBubble";
 import LoadingIndicator from "./LoadingIndicator";
 import WelcomeScreen from "./WelcomeScreen";
 
-export default function ChatWindow({ messages, isLoading, error, onSubmit }) {
+export default function ChatWindow({
+  messages,
+  isLoading,
+  error,
+  onSubmit,
+  position,
+  lastChapter,
+  onChoosePosition,
+}) {
   const [inputText, setInputText] = useState("");
   const messagesEndRef = useRef(null);
 
@@ -30,7 +38,12 @@ export default function ChatWindow({ messages, isLoading, error, onSubmit }) {
       {/* Messages Scroll Area */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
         {messages.length === 0 ? (
-          <WelcomeScreen onSelectExample={onSubmit} />
+          <WelcomeScreen
+            onSelectExample={onSubmit}
+            position={position}
+            lastChapter={lastChapter}
+            onChoosePosition={onChoosePosition}
+          />
         ) : (
           messages.map((msg, idx) => (
             <MessageBubble key={idx} message={msg} />

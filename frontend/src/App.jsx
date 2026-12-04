@@ -1,13 +1,27 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Book, GitMerge, RotateCcw } from "lucide-react";
 import ChatWindow from "./components/ChatWindow";
 import ThemeToggle from "./components/ThemeToggle";
-import { askQuestion } from "./api";
+import ReadingPositionBadge from "./components/ReadingPositionBadge";
+import { askQuestion, getBook } from "./api";
+import { loadPosition, maxChapterFor, savePosition } from "./readingPosition";
 
 export default function App() {
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  // Spoiler-free mode: where the reader is (null = not chosen yet -> ask before any question)
+  const [position, setPosition] = useState(() => loadPosition());
+  const [book, setBook] = useState({ title: "Reverend Insanity", last_chapter: null });
+
+  useEffect(() => {
+    getBook().then(setBook).catch(() => {});
+  }, []);
+
+  const handleChoosePosition = (pos) => {
+    savePosition(pos); // if the browser refuses, the choice still lasts this session
+    setPosition(pos);
+  };
 
   // Triggers API RAG question call
   const handleSendMessage = async (text) => {
@@ -19,13 +33,14 @@ export default function App() {
 
     try {
       // 2. Query FastAPI ask endpoint
-      const responseData = await askQuestion(text);
+      const responseData = await askQuestion(text, 8, maxChapterFor(position));
       
       // 3. Append assistant response
       const assistantMessage = {
         role: "assistant",
         content: responseData.answer,
         sources: responseData.sources || [],
+        limitedTo: responseData.limited_to ?? null,
       };
       setMessages((prev) => [...prev, assistantMessage]);
     } catch (err) {
@@ -71,6 +86,12 @@ export default function App() {
               </span>
             </div>
             
+            <ReadingPositionBadge
+              position={position}
+              lastChapter={book.last_chapter}
+              onChange={handleChoosePosition}
+            />
+
             {messages.length > 0 && (
               <button
                 onClick={handleResetChat}
@@ -93,6 +114,9 @@ export default function App() {
           isLoading={isLoading}
           error={error}
           onSubmit={handleSendMessage}
+          position={position}
+          lastChapter={book.last_chapter}
+          onChoosePosition={handleChoosePosition}
         />
       </main>
 
