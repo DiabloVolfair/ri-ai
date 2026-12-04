@@ -26,14 +26,15 @@ from backend.evaluation.dataset import load_questions  # noqa: E402
 from backend.evaluation.runner import run_eval  # noqa: E402
 
 
-def build_pipeline(mode: str, rerank: bool = True, plan: bool = True):
+def build_pipeline(mode: str, rerank: bool = True, plan: bool = True, data_dir=None):
     """Builds the same retriever/engine the API uses, plus the grader for full runs."""
     from backend.api.main import build_rag_engine
 
     api_key = os.environ.get("GROQ_EVAL_API_KEY") or os.environ.get("GROQ_API_KEY")
     engine = build_rag_engine(api_key=api_key if mode == "full" else None,
                               with_llm=(mode == "full"), with_reranker=rerank,
-                              with_cache=False, with_planner=plan)
+                              with_cache=False, with_planner=plan,
+                              data_dir=data_dir)
     grader = None
     if mode == "full":
         from backend.generation.groq_provider import GroqProvider
@@ -53,13 +54,16 @@ def main() -> None:
     parser.add_argument("--no-rerank", action="store_true", help="Skip the cross-encoder.")
     parser.add_argument("--no-plan", action="store_true", help="Skip broad-question planning.")
     parser.add_argument("--top-k", type=int, default=None, help="Passages per question.")
+    parser.add_argument("--data-dir", default=None,
+                        help="Index folder to score instead of data/ (e.g. data/baseline).")
     parser.add_argument("--pace", type=float, default=None,
                         help=f"Seconds between questions in full mode (default {DEFAULT_PACE_S}).")
     args = parser.parse_args()
 
     load_dotenv()
     questions = load_questions(str(QUESTIONS_PATH))
-    engine, grader = build_pipeline(args.mode, rerank=not args.no_rerank, plan=not args.no_plan)
+    engine, grader = build_pipeline(args.mode, rerank=not args.no_rerank, plan=not args.no_plan,
+                                   data_dir=args.data_dir)
     kwargs = {"top_k": args.top_k} if args.top_k else {}
     if args.mode == "full":
         kwargs["pace_s"] = DEFAULT_PACE_S if args.pace is None else args.pace

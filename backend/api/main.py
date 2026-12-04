@@ -16,6 +16,7 @@ def build_rag_engine(
     with_reranker: bool = True,
     with_cache: bool = True,
     with_planner: bool = True,
+    data_dir: Optional[str] = None,
 ):
     """Builds the RAG pipeline used by the API and the evaluation script.
 
@@ -25,6 +26,7 @@ def build_rag_engine(
         with_reranker: False skips the cross-encoder (fused order is kept).
         with_cache: False disables the answer cache (evaluation runs).
         with_planner: False answers every question by the simple path.
+        data_dir: Load index/chunks from this folder instead of data/ (e.g. data/baseline).
     """
     from backend.embeddings.config import (
         DEVICE,
@@ -49,12 +51,18 @@ def build_rag_engine(
     if with_reranker:
         from backend.retrieval.reranker import CrossEncoderReranker
         reranker = CrossEncoderReranker(device=DEVICE)
-    retriever = Retriever(
-        provider=embed_provider,
-        index_path=DEFAULT_INDEX_PATH,
-        metadata_path=DEFAULT_METADATA_PATH,
-        reranker=reranker,
-    )
+    paths = {"index_path": DEFAULT_INDEX_PATH, "metadata_path": DEFAULT_METADATA_PATH}
+    if data_dir:
+        from pathlib import Path
+
+        d = Path(data_dir)
+        paths = {
+            "index_path": str(d / "faiss_index.bin"),
+            "metadata_path": str(d / "faiss_index_metadata.json"),
+            "chunks_path": str(d / "knowledge_chunks.json"),
+            "bm25_path": str(d / "bm25_index.pkl"),
+        }
+    retriever = Retriever(provider=embed_provider, reranker=reranker, **paths)
     retriever.load_index()
 
     llm_provider = GroqProvider(model_name=GROQ_MODEL_NAME, api_key=api_key) if with_llm else None
