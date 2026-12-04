@@ -339,16 +339,19 @@ def split_long_paragraph(paragraph: str, max_words: int) -> List[str]:
     return packed
 
 
-def merge_tiny_chunks(chunks: List[Chunk], min_words: int) -> List[Chunk]:
-    """Merges chunks under min_words into a neighbour from the same chapter.
+def merge_tiny_chunks(
+    chunks: List[Chunk], min_words: int, max_words: int = MAX_CHUNK_WORDS
+) -> List[Chunk]:
+    """Merges chunks under min_words into a same-chapter neighbour, never past max_words.
 
-    A tiny chunk joins the previous chunk of its chapter, or the next one when it is the
-    chapter's first chunk. Chapters with a single chunk are left alone. Chunk indices, ids,
-    hashes and size fields are recomputed per chapter. Links are not touched (set globally).
+    A tiny chunk joins the previous chunk of its chapter if the result fits in max_words,
+    else the next chunk if that fits, else it stays on its own. Chunk indices and ids are
+    recomputed per chapter. Links are not touched (set globally).
 
     Args:
         chunks: Chunks in book order.
         min_words: Word threshold below which a chunk is merged.
+        max_words: Largest allowed merged chunk.
 
     Returns:
         List[Chunk]: Merged chunks in book order.
@@ -357,25 +360,27 @@ def merge_tiny_chunks(chunks: List[Chunk], min_words: int) -> List[Chunk]:
     for c in chunks:
         by_chapter.setdefault(c.chapter_number, []).append(c)
 
+    def words(c: Chunk) -> int:
+        return c.metadata.word_count
+
     result: List[Chunk] = []
     for chapter, group in by_chapter.items():
+        items = list(group)
         merged: List[Chunk] = []
-        carry: List[Chunk] = []  # tiny leading chunks waiting for the next chunk
-        for c in group:
-            if c.metadata.word_count < min_words and merged:
-                merged[-1] = _join(merged[-1], c)
-            elif c.metadata.word_count < min_words and len(group) > 1:
-                carry.append(c)
-            else:
-                for t in carry:
-                    c = _join(t, c)
-                carry = []
-                merged.append(c)
-        if carry:  # every chunk was tiny: keep them as one
-            joined = carry[0]
-            for t in carry[1:]:
-                joined = _join(joined, t)
-            merged.append(joined)
+        i = 0
+        while i < len(items):
+            c = items[i]
+            if words(c) < min_words and len(items) > 1:
+                if merged and words(merged[-1]) + words(c) <= max_words:
+                    merged[-1] = _join(merged[-1], c)
+                    i += 1
+                    continue
+                if i + 1 < len(items) and words(c) + words(items[i + 1]) <= max_words:
+                    items[i + 1] = _join(c, items[i + 1])
+                    i += 1
+                    continue
+            merged.append(c)
+            i += 1
 
         for idx, c in enumerate(merged, start=1):
             c.chunk_index = idx

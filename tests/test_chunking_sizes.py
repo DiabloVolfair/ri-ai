@@ -59,3 +59,14 @@ def test_tiny_chunk_merges_within_chapter_only():
 
 def test_single_tiny_chunk_chapter_is_kept():
     assert len(merge_tiny_chunks([mk(5, 1, 20)], 100)) == 1
+
+
+def test_merge_never_exceeds_max_words():
+    # 340 + 99 would be 439: must not merge into the previous chunk
+    merged = merge_tiny_chunks([mk(1, 1, 340), mk(1, 2, 99), mk(1, 3, 200)], 100, max_words=350)
+    assert [c.metadata.word_count for c in merged] == [340, 299]
+
+
+def test_tiny_chunk_kept_when_neither_neighbour_fits():
+    merged = merge_tiny_chunks([mk(1, 1, 340), mk(1, 2, 60), mk(1, 3, 330)], 100, max_words=350)
+    assert [c.metadata.word_count for c in merged] == [340, 60, 330]
