@@ -6,11 +6,15 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 QUESTIONS_PATH = PROJECT_ROOT / "data" / "eval" / "questions.json"
 RUNS_DIR = PROJECT_ROOT / "data" / "eval" / "runs"
 
-GRADER_MODEL = "llama-3.1-8b-instant"
+GRADER_MODEL = "openai/gpt-oss-20b"
 EVAL_TOP_K = 8
 
-# (input, output) USD per 1M tokens. Verify against Groq's pricing page before relying on it.
+# (input, output) USD per 1M tokens, from console.groq.com/docs/models (checked 2026-12-04).
+# Reasoning tokens are counted in completion_tokens and billed as output.
 PRICES_PER_M = {
-    "llama-3.3-70b-versatile": (0.59, 0.79),
-    "llama-3.1-8b-instant": (0.05, 0.08),
+    "openai/gpt-oss-120b": (0.33, 0.71),
+    "openai/gpt-oss-20b": (0.17, 0.36),
 }
+
+# Free tier allows 8,000 tokens/minute per model; ~4.5K tokens per question -> pace runs
+DEFAULT_PACE_S = 35.0

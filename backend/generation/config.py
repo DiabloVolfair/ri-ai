@@ -4,10 +4,14 @@ from pathlib import Path
 
 
 # Groq Cloud LLM settings
-GROQ_MODEL_NAME: str = "llama-3.3-70b-versatile"
+# Groq retired the Llama 3.x models (Dec 2026); gpt-oss are reasoning models
+GROQ_MODEL_NAME: str = "openai/gpt-oss-120b"
 
 # Small model: fallback answers, routing/planning, eval grading
-FALLBACK_MODEL_NAME: str = "llama-3.1-8b-instant"
+FALLBACK_MODEL_NAME: str = "openai/gpt-oss-20b"
+
+# Thinking budget for reasoning models (low keeps answers fast and cheap)
+REASONING_EFFORT: str = "low"
 
 # Token generation constraints
 MAX_TOKENS: int = 1024
@@ -26,13 +30,13 @@ PROMPT_VERSION: str = "2"
 
 
 def _pipeline_version() -> str:
-    """Chunking rules + index build time + prompt version; changes on any rebuild."""
+    """Chunking rules + index build time + prompt version + answer model."""
     from backend.chunking.config import RULE_SET_VERSION
     from backend.retrieval.config import DEFAULT_INDEX_PATH
 
     index = Path(DEFAULT_INDEX_PATH)
     built = int(index.stat().st_mtime) if index.exists() else 0
-    return f"{RULE_SET_VERSION}|{built}|p{PROMPT_VERSION}"
+    return f"{RULE_SET_VERSION}|{built}|p{PROMPT_VERSION}|{GROQ_MODEL_NAME}"
 
 
 # Part of every answer-cache key, so a rebuild or prompt change never serves stale answers

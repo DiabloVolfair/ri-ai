@@ -18,7 +18,7 @@ class FakeRetriever:
 class ScriptedLLM:
     """Returns or raises the scripted outcomes in order."""
 
-    def __init__(self, outcomes, model="llama-3.3-70b-versatile"):
+    def __init__(self, outcomes, model="openai/gpt-oss-120b"):
         self.outcomes, self.calls, self.model = list(outcomes), 0, model
         self.last_usage = None
 
@@ -45,10 +45,10 @@ def test_retry_then_success_not_degraded():
 
 
 def test_fallback_marks_degraded():
-    fallback = ScriptedLLM(["small ok"], model="llama-3.1-8b-instant")
+    fallback = ScriptedLLM(["small ok"], model="openai/gpt-oss-20b")
     r = engine(ScriptedLLM([429, 429]), fallback).answer_question("q")
     assert r["answer"] == "small ok" and r["degraded"] is True
-    assert [u["model"] for u in r["usage"]] == ["llama-3.1-8b-instant"]
+    assert [u["model"] for u in r["usage"]] == ["openai/gpt-oss-20b"]
 
 
 def test_all_limited_raises_busy():

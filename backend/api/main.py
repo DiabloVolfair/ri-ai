@@ -69,7 +69,7 @@ def build_rag_engine(
     if with_planner and with_llm:
         from backend.generation.planner import QueryPlanner
         planner = QueryPlanner(
-            GroqProvider(model_name=FALLBACK_MODEL_NAME, api_key=api_key, max_tokens=200)
+            GroqProvider(model_name=FALLBACK_MODEL_NAME, api_key=api_key, max_tokens=600)
         )
     return RAGEngine(
         retriever=retriever,

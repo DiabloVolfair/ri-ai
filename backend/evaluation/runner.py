@@ -1,8 +1,9 @@
 """Runs the evaluation question set through retrieval (and optionally answering)."""
 
 import re
+import time
 from collections import defaultdict
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Callable, Dict, List, Literal, Optional
 
 from backend.evaluation.config import EVAL_TOP_K, PRICES_PER_M
 from backend.evaluation.dataset import EvalQuestion
@@ -37,12 +38,21 @@ def run_eval(
     grader_llm: Any,
     mode: Literal["search", "full"],
     top_k: int = EVAL_TOP_K,
+    pace_s: float = 0.0,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> Dict[str, Any]:
-    """Scores each non-pending question; returns rows, per-category summary and cost."""
+    """Scores each non-pending question; returns rows, per-category summary and cost.
+
+    pace_s waits between questions (free-tier tokens-per-minute limits).
+    """
     rows, cost = [], 0.0
+    first = True
     for q in questions:
         if q.pending_full_book:
             continue
+        if not first and pace_s > 0:
+            sleep(pace_s)
+        first = False
         row: Dict[str, Any] = {"id": q.id, "category": q.category, "question": q.question}
         if mode == "full":
             try:

@@ -5,7 +5,14 @@ from typing import Optional
 import groq
 from groq import Groq
 
-from backend.generation.config import GROQ_MODEL_NAME, MAX_TOKENS, TEMPERATURE
+import httpx
+
+from backend.generation.config import (
+    GROQ_MODEL_NAME,
+    MAX_TOKENS,
+    REASONING_EFFORT,
+    TEMPERATURE,
+)
 from backend.generation.llm_provider import LLMProvider, RateLimitedError
 
 
@@ -41,7 +48,11 @@ class GroqProvider(LLMProvider):
 
         # Initialize official Groq SDK client
         # SDK retries off: RAGEngine owns retry/fallback, so 429s never stall for minutes
-        self.client = Groq(api_key=resolved_key, max_retries=0)
+        # IPv4 only: on networks with a broken IPv6 route, requests otherwise hang
+        http_client = httpx.Client(
+            transport=httpx.HTTPTransport(local_address="0.0.0.0"), timeout=60.0
+        )
+        self.client = Groq(api_key=resolved_key, max_retries=0, http_client=http_client)
 
         # Token usage of the most recent generate() call (None before the first call)
         self.last_usage: Optional[dict] = None
@@ -63,6 +74,7 @@ class GroqProvider(LLMProvider):
                 model=self.model_name,
                 temperature=self.temperature,
                 max_tokens=self.max_tokens,
+                **self._extra_params(),
             )
             
             usage = getattr(chat_completion, "usage", None)
@@ -85,6 +97,12 @@ class GroqProvider(LLMProvider):
             raise RateLimitedError(f"Groq unavailable ({self.model_name}): {e}") from e
         except Exception as e:
             raise RuntimeError(f"Failed to generate text using Groq Cloud API: {e}")
+
+    def _extra_params(self) -> dict:
+        """Model-specific request options (reasoning effort for gpt-oss models)."""
+        if self.model_name.startswith("openai/gpt-oss"):
+            return {"reasoning_effort": REASONING_EFFORT}
+        return {}
 
     def get_model_name(self) -> str:
         """Returns the active model name being targeted.

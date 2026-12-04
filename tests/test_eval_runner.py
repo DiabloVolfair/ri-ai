@@ -28,7 +28,7 @@ class FakeLLM:
         return self.text
 
     def get_model_name(self):
-        return "llama-3.1-8b-instant"
+        return "openai/gpt-oss-20b"
 
 
 class FakeEngine:
@@ -59,16 +59,16 @@ def test_pending_full_book_questions_are_skipped():
 
 def test_full_mode_sums_cost_from_usage():
     usage = {"prompt_tokens": 1_000_000, "completion_tokens": 0,
-             "model": "llama-3.3-70b-versatile"}
+             "model": "openai/gpt-oss-120b"}
     grader = FakeLLM("CORRECT", {"prompt_tokens": 0, "completion_tokens": 0,
-                                 "model": "llama-3.1-8b-instant"})
+                                 "model": "openai/gpt-oss-20b"})
     result = run_eval([q()], FakeRetriever(), FakeEngine(usage), grader, mode="full")
-    assert result["cost_usd"] == pytest.approx(0.59, rel=0.01)
+    assert result["cost_usd"] == pytest.approx(0.33, rel=0.01)
     assert result["summary"]["character"]["answer_correct"] == 1
 
 
 def test_not_in_book_refusal_counts_as_correct_without_grader_call():
-    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "llama-3.3-70b-versatile"}
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "openai/gpt-oss-120b"}
     engine = FakeEngine(usage, answer="I could not find this in the book")
     grader = FakeLLM("INCORRECT")
     result = run_eval([q(category="not_in_book", chapters=())], FakeRetriever(), engine,
@@ -86,19 +86,19 @@ def test_groq_provider_records_last_usage():
     from types import SimpleNamespace as NS
     from backend.generation.groq_provider import GroqProvider
 
-    p = GroqProvider(model_name="llama-3.3-70b-versatile", api_key="test-key")
+    p = GroqProvider(model_name="openai/gpt-oss-120b", api_key="test-key")
     resp = NS(choices=[NS(message=NS(content=" hi "))],
               usage=NS(prompt_tokens=11, completion_tokens=3))
     p.client = NS(chat=NS(completions=NS(create=lambda **kw: resp)))
     assert p.generate("x") == "hi"
     assert p.last_usage == {"prompt_tokens": 11, "completion_tokens": 3,
-                            "model": "llama-3.3-70b-versatile"}
+                            "model": "openai/gpt-oss-120b"}
 
 
 class BusyThenOkEngine(FakeEngine):
     def __init__(self):
         super().__init__({"prompt_tokens": 1_000_000, "completion_tokens": 0,
-                          "model": "llama-3.3-70b-versatile"})
+                          "model": "openai/gpt-oss-120b"})
         self.n = 0
 
     def answer_question(self, question, top_k=8):
@@ -115,7 +115,7 @@ def test_full_run_survives_busy_question_and_keeps_cost():
                       mode="full")
     rows = {r["id"]: r for r in result["rows"]}
     assert "error" in rows["q1"] and rows["q2"]["answer_correct"] is True
-    assert result["cost_usd"] == pytest.approx(0.59, rel=0.01)
+    assert result["cost_usd"] == pytest.approx(0.33, rel=0.01)
     assert result["summary"]["ALL"]["errors"] == 1
 
 
@@ -124,7 +124,7 @@ def test_degraded_answers_are_flagged_and_not_counted_correct():
         def answer_question(self, question, top_k=8):
             return dict(super().answer_question(question, top_k), degraded=True)
 
-    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "llama-3.1-8b-instant"}
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "openai/gpt-oss-20b"}
     result = run_eval([q()], FakeRetriever(), DegradedEngine(usage), FakeLLM("CORRECT"),
                       mode="full")
     assert result["rows"][0]["degraded"] is True
@@ -137,6 +137,6 @@ def test_grader_failure_is_recorded_not_fatal():
         def generate(self, prompt):
             raise RuntimeError("grader down")
 
-    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "llama-3.3-70b-versatile"}
+    usage = {"prompt_tokens": 0, "completion_tokens": 0, "model": "openai/gpt-oss-120b"}
     result = run_eval([q()], FakeRetriever(), FakeEngine(usage), BrokenGrader("x"), mode="full")
     assert "error" in result["rows"][0]

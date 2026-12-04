@@ -29,7 +29,7 @@ class CountingLLM:
         return self.answer
 
     def get_model_name(self):
-        return "llama-3.3-70b-versatile"
+        return "openai/gpt-oss-120b"
 
 
 @pytest.fixture
@@ -92,3 +92,9 @@ def test_ask_request_defaults_to_eight_passages_and_keeps_range():
     assert AskRequest(question="q", top_k=5).top_k == 5
     with pytest.raises(ValidationError):
         AskRequest(question="q", top_k=21)
+
+
+def test_engine_normalizes_fullwidth_citation_brackets():
+    llm = CountingLLM("He is a twin【RI-0083-002】【RI-0078-002】.")
+    r = RAGEngine(FakeRetriever(), llm).answer_question("q")
+    assert r["answer"] == "He is a twin[RI-0083-002][RI-0078-002]."

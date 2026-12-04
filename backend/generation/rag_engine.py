@@ -74,6 +74,8 @@ class RAGEngine:
             chunks = self.retriever.retrieve(question, top_k=top_k, max_chapter=max_chapter)
         prompt = self.prompt_builder.build(chunks, question)
         answer, degraded, usage = self._generate(prompt)
+        # gpt-oss sometimes cites with full-width brackets; keep the [RI-....] format
+        answer = answer.replace("\u3010", "[").replace("\u3011", "]")
         usage = [u for u in plan_usage + usage if u]
 
         result = {

@@ -61,7 +61,7 @@ Below is the conceptual architecture pipeline showing how source content flows f
 * **Language**: Python 3
 * **EPUB & HTML Processing**: `EbookLib` (parsing), `BeautifulSoup4` (text extraction and tags removal)
 * **Embedding Model**: Local `SentenceTransformers` using the **`BAAI/bge-large-en-v1.5`** model (producing 1024-dimensional normalized embeddings)
-* **LLM Answer Generation**: `Groq Cloud API` (utilizing `llama-3.3-70b-versatile` for context-grounded completions)
+* **LLM Answer Generation**: `Groq Cloud API` (utilizing `openai/gpt-oss-120b` for context-grounded completions)
 * **Numeric Computing**: `PyTorch` (GPU/CPU execution), `NumPy`
 * **Vector Index**: `FAISS` (`faiss-cpu`) using `IndexFlatIP` (exact Inner Product cosine search)
 * **Environment & Config**: `python-dotenv` (local env loading)
@@ -144,8 +144,8 @@ GROQ_API_KEY=your_groq_api_key_here
 # Optional: separate (paid) key for scripts/eval_answers.py
 GROQ_EVAL_API_KEY=
 ```
-The API answers with `llama-3.3-70b-versatile`. If Groq rate-limits it, the API retries once,
-then answers with `llama-3.1-8b-instant` and sets `"degraded": true` in the response; if both are
+The API answers with `openai/gpt-oss-120b`. If Groq rate-limits it, the API retries once,
+then answers with `openai/gpt-oss-20b` and sets `"degraded": true` in the response; if both are
 limited it returns HTTP 503 ("LoreForge is busy right now…"). Answers are cached in
 `data/answer_cache.sqlite`; the cache resets automatically whenever the index is rebuilt.
 *Note: The `.env` file containing your actual credentials is automatically ignored by Git and should never be checked in.*
@@ -259,7 +259,7 @@ Question: 'What is the Spring Autumn Cicada?'
 Retrieving Top-K Contexts: 5
 
 Initializing embedding provider & retriever...
-Initializing Groq client (using model: llama-3.3-70b-versatile)...
+Initializing Groq client (using model: openai/gpt-oss-120b)...
 Querying FAISS and generating answer via Groq...
 Loading FAISS index from: D:\RI-AI\ri-ai\data\faiss_index.bin
 Loading mapping metadata from: D:\RI-AI\ri-ai\data\faiss_index_metadata.json

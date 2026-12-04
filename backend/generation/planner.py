@@ -37,16 +37,30 @@ class QueryPlanner:
             return []
         self.last_usage = getattr(self.llm, "last_usage", None)
 
-        match = _JSON.search(text or "")
-        if not match:
-            return []
-        try:
-            data = json.loads(match.group(0))
-        except json.JSONDecodeError:
-            return []
+        data = _parse_plan(text or "")
         if not isinstance(data, dict) or data.get("broad") is not True:
             return []
         subqueries = [
             s.strip() for s in data.get("subqueries", []) if isinstance(s, str) and s.strip()
         ][:MAX_SUBQUERIES]
         return subqueries if len(subqueries) >= 2 else []
+
+
+_BROAD_TRUE = re.compile(r'"broad"\s*:\s*true')
+_STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+def _parse_plan(text: str) -> Optional[dict]:
+    """Parses the planner JSON; repairs small slips (e.g. a missing ']') seen from gpt-oss."""
+    match = _JSON.search(text)
+    if not match:
+        return None
+    try:
+        return json.loads(match.group(0))
+    except json.JSONDecodeError:
+        pass
+    body = match.group(0)
+    if not _BROAD_TRUE.search(body) or '"subqueries"' not in body:
+        return None
+    after = body.split('"subqueries"', 1)[1]
+    return {"broad": True, "subqueries": _STRING.findall(after)}

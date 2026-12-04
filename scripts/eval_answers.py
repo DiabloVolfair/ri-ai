@@ -16,7 +16,12 @@ sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 from dotenv import load_dotenv  # noqa: E402
 
-from backend.evaluation.config import GRADER_MODEL, QUESTIONS_PATH, RUNS_DIR  # noqa: E402
+from backend.evaluation.config import (  # noqa: E402
+    DEFAULT_PACE_S,
+    GRADER_MODEL,
+    QUESTIONS_PATH,
+    RUNS_DIR,
+)
 from backend.evaluation.dataset import load_questions  # noqa: E402
 from backend.evaluation.runner import run_eval  # noqa: E402
 
@@ -32,7 +37,7 @@ def build_pipeline(mode: str, rerank: bool = True, plan: bool = True):
     grader = None
     if mode == "full":
         from backend.generation.groq_provider import GroqProvider
-        grader = GroqProvider(model_name=GRADER_MODEL, api_key=api_key, max_tokens=8)
+        grader = GroqProvider(model_name=GRADER_MODEL, api_key=api_key, max_tokens=400)
     return engine, grader
 
 
@@ -48,12 +53,16 @@ def main() -> None:
     parser.add_argument("--no-rerank", action="store_true", help="Skip the cross-encoder.")
     parser.add_argument("--no-plan", action="store_true", help="Skip broad-question planning.")
     parser.add_argument("--top-k", type=int, default=None, help="Passages per question.")
+    parser.add_argument("--pace", type=float, default=None,
+                        help=f"Seconds between questions in full mode (default {DEFAULT_PACE_S}).")
     args = parser.parse_args()
 
     load_dotenv()
     questions = load_questions(str(QUESTIONS_PATH))
     engine, grader = build_pipeline(args.mode, rerank=not args.no_rerank, plan=not args.no_plan)
     kwargs = {"top_k": args.top_k} if args.top_k else {}
+    if args.mode == "full":
+        kwargs["pace_s"] = DEFAULT_PACE_S if args.pace is None else args.pace
     result = run_eval(questions, engine.retriever, engine, grader, mode=args.mode, **kwargs)
 
     RUNS_DIR.mkdir(parents=True, exist_ok=True)

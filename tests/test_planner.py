@@ -44,7 +44,7 @@ class CountingLLM:
         return self.text
 
     def get_model_name(self):
-        return "llama-3.3-70b-versatile"
+        return "openai/gpt-oss-120b"
 
 
 class RateLimitedLLM(CountingLLM):
@@ -102,7 +102,7 @@ def test_exactly_one_primary_llm_call_per_question():
 def test_planner_usage_is_reported():
     planner = FakePlanner(["early rank", "late rank"])
     planner.last_usage = {"prompt_tokens": 5, "completion_tokens": 5,
-                          "model": "llama-3.1-8b-instant"}
+                          "model": "openai/gpt-oss-20b"}
     r = make_engine(planner=planner).answer_question("broad?")
     assert planner.last_usage in r["usage"]
 
@@ -126,3 +126,14 @@ def test_broad_path_caps_candidates_sent_to_reranker():
     eng.answer_question("broad?", top_k=8)
     per_query = -(-10 // 3) + 1  # limit 10 over 3 queries, +1 spare
     assert retriever.reranker.sizes == [per_query * 4] * 3
+
+
+def test_planner_recovers_from_missing_bracket():
+    text = '{"broad": true, "subqueries": ["start of arc", "middle events", "end of arc"}'
+    assert QueryPlanner(CountingLLM(text)).plan("x") == ["start of arc", "middle events",
+                                                         "end of arc"]
+
+
+def test_planner_recovery_respects_broad_false():
+    text = '{"broad": false, "subqueries": ["a", "b"}'
+    assert QueryPlanner(CountingLLM(text)).plan("x") == []
