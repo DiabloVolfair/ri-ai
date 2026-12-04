@@ -41,6 +41,9 @@ class GroqProvider(LLMProvider):
         # Initialize official Groq SDK client
         self.client = Groq(api_key=resolved_key)
 
+        # Token usage of the most recent generate() call (None before the first call)
+        self.last_usage: Optional[dict] = None
+
     def generate(self, prompt: str) -> str:
         """Submits user prompt context to Groq and retrieves the completion response.
 
@@ -60,6 +63,13 @@ class GroqProvider(LLMProvider):
                 max_tokens=self.max_tokens,
             )
             
+            usage = getattr(chat_completion, "usage", None)
+            self.last_usage = {
+                "prompt_tokens": getattr(usage, "prompt_tokens", 0),
+                "completion_tokens": getattr(usage, "completion_tokens", 0),
+                "model": self.model_name,
+            }
+
             content = chat_completion.choices[0].message.content
             if content is None:
                 return "I could not find this in the book"

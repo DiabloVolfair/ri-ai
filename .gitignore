@@ -32,3 +32,6 @@ data/knowledge_embeddings.json
 data/faiss_index.bin
 data/faiss_index_metadata.json
 *.epub
+
+# Evaluation run outputs
+data/eval/runs/
