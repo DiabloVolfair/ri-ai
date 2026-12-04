@@ -30,3 +30,6 @@ RRF_K = 60
 
 # Cross-encoder used to re-rank fused candidates
 RERANKER_MODEL = "BAAI/bge-reranker-base"
+
+# Only the best fused candidates are re-ranked (keeps CPU latency in budget)
+RERANK_CANDIDATES = 30

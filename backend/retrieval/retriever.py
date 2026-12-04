@@ -14,6 +14,7 @@ from backend.retrieval.config import (
     DEFAULT_INDEX_PATH,
     DEFAULT_K,
     DEFAULT_METADATA_PATH,
+    RERANK_CANDIDATES,
     RRF_K,
 )
 from backend.retrieval.fusion import rrf_fuse
@@ -210,4 +211,4 @@ class Retriever:
         candidates = self.candidates(query, max_chapter=max_chapter)
         if self.reranker is None:
             return candidates[:top_k]
-        return self.reranker.rerank(query, candidates, top_n=top_k)
+        return self.reranker.rerank(query, candidates[:RERANK_CANDIDATES], top_n=top_k)

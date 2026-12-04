@@ -124,7 +124,8 @@ class RAGEngine:
         for q in queries:
             cands = self.retriever.candidates(q, max_chapter=max_chapter)
             if reranker is not None:
-                cands = reranker.rerank(q, cands, top_n=per_query)
+                # Cap what each query sends to the CPU cross-encoder
+                cands = reranker.rerank(q, cands[: per_query * 4], top_n=per_query)
             lists.append(cands[:per_query])
 
         merged: List[Dict[str, Any]] = []

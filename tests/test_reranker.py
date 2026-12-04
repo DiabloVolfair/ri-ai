@@ -53,3 +53,13 @@ def test_cross_encoder_reranker_sorts_by_model_score():
     out = rr.rerank("q", cands, top_n=1)
     assert [c["chunk_id"] for c in out] == ["b"] and out[0]["score"] == 4.0
     assert rr.rerank("q", [], top_n=3) == []
+
+
+def test_reranker_scores_at_most_rerank_limit_candidates(monkeypatch):
+    from backend.retrieval import retriever as retriever_module
+
+    r = make_retriever()
+    r.reranker = OverlapReranker()
+    monkeypatch.setattr(retriever_module, "RERANK_CANDIDATES", 2)
+    r.retrieve("Fang Yuan", top_k=1)
+    assert r.reranker.calls == [2]

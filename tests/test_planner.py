@@ -105,3 +105,24 @@ def test_planner_usage_is_reported():
                           "model": "llama-3.1-8b-instant"}
     r = make_engine(planner=planner).answer_question("broad?")
     assert planner.last_usage in r["usage"]
+
+
+def test_broad_path_caps_candidates_sent_to_reranker():
+    class CountingReranker:
+        def __init__(self):
+            self.sizes = []
+
+        def rerank(self, query, candidates, top_n):
+            self.sizes.append(len(candidates))
+            return candidates[:top_n]
+
+    class ManyCandidates(FakeRetriever):
+        def candidates(self, query, max_chapter=None):
+            return [chunk(f"RI-{i:04d}-{len(query):03d}", i) for i in range(1, 41)]
+
+    retriever = ManyCandidates()
+    retriever.reranker = CountingReranker()
+    eng = make_engine(planner=FakePlanner(["early rank", "late rank"]), retriever=retriever)
+    eng.answer_question("broad?", top_k=8)
+    per_query = -(-10 // 3) + 1  # limit 10 over 3 queries, +1 spare
+    assert retriever.reranker.sizes == [per_query * 4] * 3
