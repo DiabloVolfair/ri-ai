@@ -70,6 +70,15 @@ def main() -> None:
     actual_dimension = provider.get_dimension()
     print(f"Provider initialized. Device used: {actual_device}, Dimension: {actual_dimension}")
 
+    if "--check-tokens" in sys.argv:
+        tokenizer = provider.model.tokenizer
+        texts = [c.get("embed_text") or c["content"] for c in chunks]
+        lengths = [len(tokenizer(t, add_special_tokens=True)["input_ids"]) for t in texts]
+        over = sum(1 for n in lengths if n > MAX_SEQUENCE_LENGTH)
+        print(f"Token check: {over} of {len(texts)} texts exceed {MAX_SEQUENCE_LENGTH} tokens "
+              f"(max {max(lengths)}).")
+        sys.exit(1 if over else 0)
+
     # Initialize Engine
     engine = EmbeddingEngine(provider=provider, batch_size=BATCH_SIZE)
 

@@ -43,7 +43,7 @@ class EmbeddingEngine:
         generated_at = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
 
         chunk_ids = [c["chunk_id"] for c in chunks]
-        texts = [c["content"] for c in chunks]
+        texts = [c.get("embed_text") or c["content"] for c in chunks]
         book_ids = [c.get("metadata", {}).get("book_id", "reverend_insanity") for c in chunks]
         total_chunks = len(chunks)
 

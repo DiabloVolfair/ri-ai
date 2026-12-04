@@ -1,0 +1,44 @@
+# Seed names for chunk context headers (one per line; '#' lines ignored).
+# Frequent capitalised names are also found automatically; add names readers ask about.
+Fang Yuan
+Fang Zheng
+Bai Ning Bing
+Spring Autumn Cicada
+Gu Yue Bo
+Gu Yue Chi Lian
+Gu Yue Chi Chen
+Gu Yue Mo Chen
+Gu Yue Mo Bei
+Gu Yue Fang Zheng
+Shen Cui
+Jia Jin Sheng
+Jia Fu
+Flower Wine Monk
+Xiong Lin
+Xiong Jiang
+Bai Xiang
+Tie Ruo Nan
+Tie Xue Leng
+Shang Xin Ci
+Shang Yan Fei
+Bai Ning Bing
+Ren Zu
+Giant Sun
+Star Constellation
+Heavenly Court
+Duke Long
+Spectral Soul
+Hei Lou Lan
+Li Xian
+Feng Jiu Ge
+Wu Yong
+Lord Yuan Lian
+Thieving Heaven
+Red Lotus
+Genesis Lotus
+Paradise Earth
+Song Tai Bao
+Bai Hai
+Ma Hong Yun
+Qin Bai Sheng
+Wu Shuai

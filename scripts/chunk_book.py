@@ -23,6 +23,7 @@ from backend.chunking.models import (
     ChunkingValidationResult,
 )
 from backend.chunking import config
+from backend.chunking.headers import build_character_lexicon, build_header, characters_in
 
 logging.basicConfig(
     level=logging.INFO,
@@ -204,6 +205,20 @@ def main() -> None:
         for i, c in enumerate(all_chunks):
             c.previous_chunk = all_chunks[i - 1].chunk_id if i > 0 else None
             c.next_chunk = all_chunks[i + 1].chunk_id if i < len(all_chunks) - 1 else None
+
+        logger.info("Building context headers (chapter + characters)...")
+        seed_path = Path(__file__).resolve().parent.parent / "data" / "characters_seed.txt"
+        seeds = []
+        if seed_path.exists():
+            seeds = [
+                line.strip() for line in seed_path.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.startswith("#")
+            ]
+        lexicon = build_character_lexicon((c.content for c in all_chunks), seeds)
+        logger.info("Name lexicon size: %d", len(lexicon))
+        for c in all_chunks:
+            header = build_header(c.metadata.chapter_title, characters_in(c.content, lexicon))
+            c.embed_text = header + "\n\n" + c.content
 
         logger.info("Running strict validations...")
         validation_result = run_validation(original_data, all_chunks)

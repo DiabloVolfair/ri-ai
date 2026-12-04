@@ -60,6 +60,8 @@ class Chunk:
     previous_chunk: Optional[str]
     next_chunk: Optional[str]
     metadata: ChunkMetadata
+    # Header + content, used for embedding and keyword search (content stays as displayed)
+    embed_text: Optional[str] = None
 
 
 @dataclass
