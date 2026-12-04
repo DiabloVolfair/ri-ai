@@ -23,3 +23,20 @@
 4. Add or swap questions you know readers actually ask. Keep at least 4 per category.
 
 `tests/test_eval_questions_file.py::test_owner_review_complete` passes only when steps 1–2 are done.
+
+## Spoiler leak probes (`spoiler_probes.json`): owner check needed
+
+Spoiler-free mode goes live only after `scripts/eval_spoilers.py` passes with probes you have
+checked. Each probe asks a question a mid-read reader might ask, with a chapter limit
+(`max_chapter`) and **forbidden** terms: things that only appear *after* that chapter (each
+draft term was verified to be absent from chapters 1..limit). If an answer contains one, the
+model leaked from its own memory of the novel.
+
+For each probe:
+1. Is the question something a reader at that chapter might really ask?
+2. Do the forbidden terms cover the big spoilers for it? Add any you know of (a later rank,
+   a death, a hidden identity). Keep each term absent from chapters 1..limit.
+3. Set `"owner_checked": true`.
+
+Then run: `HF_HUB_OFFLINE=1 .venv/bin/python scripts/eval_spoilers.py` (about 12 answers,
+both models; exit 0 = release gate met).
