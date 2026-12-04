@@ -1,5 +1,6 @@
 """Scoring functions for retrieval and refusal behaviour."""
 
+import re
 from typing import List
 
 from backend.evaluation.dataset import EvalQuestion
@@ -20,9 +21,13 @@ def coverage(q: EvalQuestion, retrieved_chapters: List[int]) -> float:
     return sum(1 for g in groups if got & set(g)) / len(groups)
 
 
+_LIMITED_REFUSAL = re.compile(r"^i couldn['\u2019]t find this in chapters 1[\u2013-]\d+$")
+
+
 def is_refusal(answer: str) -> bool:
-    """True when the answer is the exact fallback sentence (case, spacing, final '.' ignored)."""
-    return answer.strip().rstrip(".").strip().lower() == FALLBACK_SENTENCE.lower()
+    """True for the exact fallback sentence or its chapter-limited form (case, spacing, '.')."""
+    text = answer.strip().rstrip(".").strip().lower()
+    return text == FALLBACK_SENTENCE.lower() or bool(_LIMITED_REFUSAL.match(text))
 
 
 def refusal_correct(q: EvalQuestion, answer: str) -> bool:

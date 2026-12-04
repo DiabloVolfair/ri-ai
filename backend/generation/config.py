@@ -25,8 +25,13 @@ DEFAULT_K_CHUNKS: int = 8
 # Exact sentence the model must use when nothing relevant was found
 FALLBACK_SENTENCE: str = "I could not find this in the book"
 
+
+def limited_fallback(max_chapter: int) -> str:
+    """Neutral refusal for a chapter-limited question (identical whether or not it is answered later)."""
+    return f"I couldn't find this in chapters 1\u2013{max_chapter}."
+
 # Bump when the prompt wording changes (invalidates cached answers)
-PROMPT_VERSION: str = "2"
+PROMPT_VERSION: str = "3"
 
 
 def _pipeline_version() -> str:
