@@ -53,14 +53,22 @@ def run_validation(
 
     chunk_id_set = {c.chunk_id for c in chunks}
     seen_hashes = set()
+    seen_by_hash: Dict[str, List[Any]] = {}
 
     # 1. No empty chunks & no duplicated content hashes
     for c in chunks:
         if not c.content.strip():
             empty_chunks += 1
-        if c.content_hash in seen_hashes:
+        # The novel itself repeats some passages across chapters; only a repeat inside one
+        # chapter indicates a chunking bug
+        key = (c.chapter_number, c.content_hash)
+        if key in seen_hashes:
             duplicated_content_chunks += 1
-        seen_hashes.add(c.content_hash)
+        elif any(h == c.content_hash for _, h in seen_by_hash.get(c.content_hash, [])):
+            logger.warning("Chunk %s repeats text from another chapter (source repetition).",
+                           c.chunk_id)
+        seen_hashes.add(key)
+        seen_by_hash.setdefault(c.content_hash, []).append(key)
 
         # Content Hash Correctness Check
         expected_hash = generate_content_hash(c.content)
