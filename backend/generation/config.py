@@ -11,3 +11,6 @@ TEMPERATURE: float = 0.0
 
 # Retrieval constraints
 DEFAULT_K_CHUNKS: int = 5
+
+# Exact sentence the model must use when nothing relevant was found
+FALLBACK_SENTENCE: str = "I could not find this in the book"
