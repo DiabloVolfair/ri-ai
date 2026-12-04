@@ -112,7 +112,7 @@
     "id": "q12",
     "question": "Who is Shang Xin Ci?",
     "category": "character",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "The daughter of Shang Yan Fei and a member of the Shang Clan, known for her kind-hearted nature, intelligence, and exceptional leadership abilities. She eventually becomes the Shang Clan Leader.",
     "expected_chapters": [
       235
     ]
@@ -142,7 +142,7 @@
     "id": "q15",
     "question": "What happened during the fight on the mountain path when Bai Ning Bing's arm self-detonated?",
     "category": "event",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "During the battle on the mountain path, Bai Ning Bing detonated one of his arms using his Northern Dark Ice Soul Physique, unleashing an immense explosion of ice and cold energy. The explosion severely damaged the surrounding area and forced Fang Yuan to deal with the sudden threat while trying to survive the attack.",
     "expected_chapters": [
       139
     ]
@@ -179,14 +179,14 @@
     "id": "q19",
     "question": "Who raised Fang Yuan and Fang Zheng after their parents died?",
     "category": "event",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "They were raised by their uncle and aunt, Gu Yue Dong Tu and his wife, after their parents died.",
     "expected_chapters": []
   },
   {
     "id": "q20",
     "question": "What happens when Fang Yuan first tries to catch the Liquor worm?",
     "category": "event",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "Fang Yuan discovers that the Liquor Worm is elusive and attempts to capture it, but it escapes by following the scent of wine. He eventually uses wine to lure it and successfully captures it.",
     "expected_chapters": [
       7,
       8,
@@ -197,7 +197,7 @@
     "id": "q21",
     "question": "How does Fang Yuan's relationship with Bai Ning Bing change over the Qing Mao Mountain arc?",
     "category": "broad",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "Fang Yuan and Bai Ning Bing begin as uneasy allies with conflicting interests. Their relationship gradually develops into a mutually dependent partnership built on manipulation, suspicion, and shared survival. Bai Ning Bing becomes increasingly wary of Fang Yuan's schemes, while Fang Yuan continually exploits their alliance for his own benefit.",
     "expected_chapters": [
       135,
       139,
@@ -232,7 +232,7 @@
     "id": "q22",
     "question": "What role does the Spring Autumn Cicada play across the whole novel?",
     "category": "broad",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "A Rank 6 Time Path Immortal Gu that allows Fang Yuan to travel back in time by sacrificing himself, carrying his memories into the past. It is the key Gu responsible for his rebirth at the beginning of the novel and plays a central role in his repeated attempts to alter fate and pursue eternal life.",
     "expected_chapters": [
       1,
       19,
@@ -264,7 +264,7 @@
     "id": "q23",
     "question": "How does Fang Zheng's path differ from Fang Yuan's over the story?",
     "category": "broad",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "Fang Zheng follows the conventional cultivation path, relying on clan support, mentors, and his natural talent, while Fang Yuan pursues his own ruthless and unconventional path, prioritizing benefits, survival, and eternal life above morality. Their paths increasingly diverge as Fang Zheng develops a strong hatred toward Fang Yuan and becomes his adversary.",
     "expected_chapters": [
       2,
       3,
@@ -289,7 +289,7 @@
     "id": "q24",
     "question": "How is Heavenly Court involved in the story and how does its conflict with Fang Yuan develop?",
     "category": "broad",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "The strongest righteous force in the five regions, led by the Immortal Venerables of the Central Continent. Heavenly Court seeks to preserve the Heavenly Dao and maintain Fate Gu's control over the world. It becomes Fang Yuan's greatest enemy because he repeatedly opposes its plans, destroys Fate Gu, and challenges its control over destiny. Their conflict escalates into a major struggle involving multiple Immortal Venerables, strategic schemes, and the fate of the entire Gu World.",
     "expected_chapters": [
       468,
       2232,
@@ -313,7 +313,7 @@
     "id": "q25",
     "question": "How does Fang Yuan use the Flower Wine Monk's inheritance throughout the early story?",
     "category": "broad",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "Fang Yuan uses the Flower Wine Monk's inheritance to obtain the Liquor Worm, valuable Gu recipes, and cultivation resources, helping him accelerate his cultivation, strengthen his foundation, and gain an advantage over the Gu Yue clan's younger generation.",
     "expected_chapters": [
       8,
       12,
@@ -337,7 +337,7 @@
     "id": "q26",
     "question": "How does Shang Xin Ci's story develop from her introduction to the end of the novel?",
     "category": "broad",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "Shang Xin Ci rises from a kind-hearted and seemingly weak young woman to become the leader of the Shang Clan. With Fang Yuan's assistance, she develops her leadership, political judgment, and influence. Throughout the story, she maintains her compassionate nature while navigating the ruthless Gu World and eventually becomes an important figure in Southern Border's political landscape.",
     "expected_chapters": [
       235,
       2226
@@ -387,7 +387,7 @@
     "id": "q31",
     "question": "How does the novel end for Fang Yuan?",
     "category": "broad",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "The novel remains unfinished due to its ban. At the end of the published chapters, Fang Yuan has destroyed Fate Gu, become a Venerable, and continues pursuing eternal life. His ultimate fate and whether he achieves eternal life remain unknown.",
     "expected_chapters": [],
     "arcs": {
       "ending": []
@@ -398,7 +398,7 @@
     "id": "q32",
     "question": "What happens in the final battle after Chapter 2237?",
     "category": "event",
-    "reference_answer": "TODO-owner",
+    "reference_answer": "There are no published chapters after Chapter 2334? The novel's available story ends at Chapter 2334, so events beyond that point are not documented in the original novel.",
     "expected_chapters": [],
     "pending_full_book": true
   }
