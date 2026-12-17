@@ -6,7 +6,6 @@ Writes <run>_regraded.json next to it and prints the category table.
 """
 
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -17,7 +16,7 @@ from dotenv import load_dotenv  # noqa: E402
 from backend.evaluation.config import GRADER_MODEL, QUESTIONS_PATH  # noqa: E402
 from backend.evaluation.dataset import load_questions  # noqa: E402
 from backend.evaluation.runner import regrade_run  # noqa: E402
-from backend.generation.groq_provider import GroqProvider  # noqa: E402
+from backend.generation.providers import eval_api_key, make_llm  # noqa: E402
 
 
 def main() -> None:
@@ -28,8 +27,7 @@ def main() -> None:
     run = json.loads(src.read_text())
     if run.get("mode") != "full":
         sys.exit("Only full runs have answers to re-grade.")
-    key = os.environ.get("GROQ_EVAL_API_KEY") or os.environ.get("GROQ_API_KEY")
-    grader = GroqProvider(model_name=GRADER_MODEL, api_key=key, max_tokens=400)
+    grader = make_llm(GRADER_MODEL, max_tokens=400, api_key=eval_api_key())
     out = regrade_run(run, load_questions(str(QUESTIONS_PATH)), grader)
     out["label"] = f"{run.get('label', src.stem)}-regraded"
     dst = src.with_name(src.stem + "_regraded.json")

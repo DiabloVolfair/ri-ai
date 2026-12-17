@@ -29,7 +29,7 @@ from backend.retrieval.retriever import Retriever
 
 # Import RAG Answer Generation components
 from backend.generation.config import GROQ_MODEL_NAME, DEFAULT_K_CHUNKS
-from backend.generation.groq_provider import GroqProvider
+from backend.generation.providers import make_llm, provider_name
 from backend.generation.rag_engine import RAGEngine
 
 
@@ -58,7 +58,7 @@ def main() -> None:
         "--model",
         type=str,
         default=GROQ_MODEL_NAME,
-        help=f"Groq LLM model name override (default: {GROQ_MODEL_NAME}).",
+        help=f"LLM model name override (default: {GROQ_MODEL_NAME}).",
     )
 
     args = parser.parse_args()
@@ -99,20 +99,20 @@ def main() -> None:
         console.print(f"[bold red]Failed to initialize retrieval components: {e}[/]")
         sys.exit(1)
 
-    # 2. Initialize LLM Provider (Groq)
-    console.print(f"[dim]Initializing Groq client (using model: {args.model})...[/]")
+    # 2. Initialize LLM Provider (host chosen by LLM_PROVIDER)
+    console.print(f"[dim]Initializing {provider_name()} client (using model: {args.model})...[/]")
     try:
-        llm_provider = GroqProvider(model_name=args.model)
+        llm_provider = make_llm(args.model)
     except Exception as e:
         console.print(f"[bold red]Configuration error: {e}[/]")
-        console.print("[yellow]Hint: Ensure GROQ_API_KEY is configured in your .env file.[/]")
+        console.print("[yellow]Hint: Check LLM_PROVIDER and its API key in your .env file.[/]")
         sys.exit(1)
 
     # 3. Instantiate RAG Orchestrator
     rag_engine = RAGEngine(retriever=retriever, llm_provider=llm_provider)
 
     # 4. Generate grounded answer
-    console.print("[dim]Querying FAISS and generating answer via Groq...[/]")
+    console.print("[dim]Querying FAISS and generating answer...[/]")
     start_time = time.time()
     try:
         results = rag_engine.answer_question(question_str, top_k=args.k)

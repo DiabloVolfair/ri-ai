@@ -8,6 +8,7 @@ import threading
 from typing import Any, Dict, Optional
 
 from backend.generation import config
+from backend.generation.providers import provider_name
 
 
 def normalize_question(question: str) -> str:
@@ -27,7 +28,8 @@ class AnswerCache:
 
     @staticmethod
     def _key(question: str, max_chapter: Optional[int], top_k: int) -> str:
-        raw = f"{normalize_question(question)}|{max_chapter}|{top_k}|{config.PIPELINE_VERSION}"
+        raw = (f"{normalize_question(question)}|{max_chapter}|{top_k}|{config.PIPELINE_VERSION}"
+               f"|{provider_name()}")
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
     def get(self, question: str, max_chapter: Optional[int], top_k: int) -> Optional[Dict[str, Any]]:

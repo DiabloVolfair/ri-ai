@@ -21,8 +21,8 @@ def build_rag_engine(
     """Builds the RAG pipeline used by the API and the evaluation script.
 
     Args:
-        api_key: Groq key override (defaults to GROQ_API_KEY).
-        with_llm: False builds retrieval only (no Groq key needed).
+        api_key: Key override for the LLM host (defaults to its env key; see LLM_PROVIDER).
+        with_llm: False builds retrieval only (no LLM key needed).
         with_reranker: False skips the cross-encoder (fused order is kept).
         with_cache: False disables the answer cache (evaluation runs).
         with_planner: False answers every question by the simple path.
@@ -38,7 +38,7 @@ def build_rag_engine(
     from backend.retrieval.config import DEFAULT_INDEX_PATH, DEFAULT_METADATA_PATH
     from backend.retrieval.retriever import Retriever
     from backend.generation.config import FALLBACK_MODEL_NAME, GROQ_MODEL_NAME
-    from backend.generation.groq_provider import GroqProvider
+    from backend.generation.providers import make_llm
     from backend.generation.rag_engine import RAGEngine
 
     embed_provider = SentenceTransformerProvider(
@@ -65,9 +65,9 @@ def build_rag_engine(
     retriever = Retriever(provider=embed_provider, reranker=reranker, **paths)
     retriever.load_index()
 
-    llm_provider = GroqProvider(model_name=GROQ_MODEL_NAME, api_key=api_key) if with_llm else None
+    llm_provider = make_llm(GROQ_MODEL_NAME, api_key=api_key) if with_llm else None
     fallback_llm = (
-        GroqProvider(model_name=FALLBACK_MODEL_NAME, api_key=api_key) if with_llm else None
+        make_llm(FALLBACK_MODEL_NAME, api_key=api_key) if with_llm else None
     )
     cache = None
     if with_cache and with_llm:
@@ -77,7 +77,7 @@ def build_rag_engine(
     if with_planner and with_llm:
         from backend.generation.planner import QueryPlanner
         planner = QueryPlanner(
-            GroqProvider(model_name=FALLBACK_MODEL_NAME, api_key=api_key, max_tokens=600)
+            make_llm(FALLBACK_MODEL_NAME, max_tokens=600, api_key=api_key)
         )
     return RAGEngine(
         retriever=retriever,

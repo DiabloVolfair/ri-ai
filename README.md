@@ -134,17 +134,21 @@ python scripts/build_index.py         # FAISS + BM25 keyword index
 python scripts/eval_answers.py --mode search --label my-change   # free: retrieval only
 python scripts/eval_answers.py --mode full --label my-change     # answers + grading (paid)
 ```
-Full runs use `GROQ_EVAL_API_KEY` (falls back to `GROQ_API_KEY`) and print their cost plus the
-running total across all runs in `data/eval/runs/`.
+Full runs use the host set by `LLM_PROVIDER` (on Groq, `GROQ_EVAL_API_KEY` is used if set) and
+print their cost plus the running total across all runs in `data/eval/runs/`. Costs are
+estimated at Groq prices. On a paid host, `--pace 2` skips the free-tier pacing.
 
 ### 2. Configure Environment Key
-Create a `.env` file in the project root containing your Groq API credentials. A placeholder template is provided in [.env.example](file:///d:/RI-AI/ri-ai/.env.example):
+Create a `.env` file in the project root (template: [.env.example](.env.example)). `LLM_PROVIDER`
+picks the host that runs the model: `groq` (default), `deepinfra` or `openrouter`.
 ```env
+LLM_PROVIDER=deepinfra
+DEEPINFRA_API_KEY=your_deepinfra_key_here
+# Only for LLM_PROVIDER=groq:
 GROQ_API_KEY=your_groq_api_key_here
-# Optional: separate (paid) key for scripts/eval_answers.py
 GROQ_EVAL_API_KEY=
 ```
-The API answers with `openai/gpt-oss-120b`. If Groq rate-limits it, the API retries once,
+The API answers with `openai/gpt-oss-120b`. If the host rate-limits it, the API retries once,
 then answers with `openai/gpt-oss-20b` and sets `"degraded": true` in the response; if both are
 limited it returns HTTP 503 ("LoreForge is busy right now…"). Answers are cached in
 `data/answer_cache.sqlite`; the cache resets automatically whenever the index is rebuilt.

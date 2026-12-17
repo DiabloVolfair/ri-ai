@@ -8,7 +8,6 @@ Usage:
 import argparse
 import datetime
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -30,15 +29,16 @@ def build_pipeline(mode: str, rerank: bool = True, plan: bool = True, data_dir=N
     """Builds the same retriever/engine the API uses, plus the grader for full runs."""
     from backend.api.main import build_rag_engine
 
-    api_key = os.environ.get("GROQ_EVAL_API_KEY") or os.environ.get("GROQ_API_KEY")
+    from backend.generation.providers import eval_api_key, make_llm
+
+    api_key = eval_api_key()
     engine = build_rag_engine(api_key=api_key if mode == "full" else None,
                               with_llm=(mode == "full"), with_reranker=rerank,
                               with_cache=False, with_planner=plan,
                               data_dir=data_dir)
     grader = None
     if mode == "full":
-        from backend.generation.groq_provider import GroqProvider
-        grader = GroqProvider(model_name=GRADER_MODEL, api_key=api_key, max_tokens=400)
+        grader = make_llm(GRADER_MODEL, max_tokens=400, api_key=api_key)
     return engine, grader
 
 

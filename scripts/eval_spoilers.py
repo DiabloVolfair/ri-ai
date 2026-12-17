@@ -12,7 +12,6 @@ checked by the owner (release gate not met).
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -33,15 +32,14 @@ def main() -> None:
 
     from backend.api.main import build_rag_engine
     from backend.generation.config import FALLBACK_MODEL_NAME
-    from backend.generation.groq_provider import GroqProvider
+    from backend.generation.providers import eval_api_key, make_llm
 
     probes = json.loads(PROBES.read_text())
     engine = build_rag_engine(with_cache=False)
     primary = engine.llm_provider
     models = {"primary": [primary], "both": [primary], "fallback": []}[args.model]
     if args.model in ("fallback", "both"):
-        key = os.environ.get("GROQ_EVAL_API_KEY") or os.environ.get("GROQ_API_KEY")
-        models.append(GroqProvider(model_name=FALLBACK_MODEL_NAME, api_key=key))
+        models.append(make_llm(FALLBACK_MODEL_NAME, api_key=eval_api_key()))
 
     leaks = 0
     for llm in models:
